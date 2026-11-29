@@ -1,6 +1,38 @@
 .venv/
 __pycache__/
+*.py[cod]
+*.egg-info/
 .pytest_cache/
-*.pkl
-data/
-results/
+.ruff_cache/
+.DS_Store
+.ipynb_checkpoints/
+
+# Full RouterBench release and the Hugging Face download cache.
+data/raw/
+
+# Keep the subsample fixture and the MiniLM embedding cache.
+data/*
+!data/fixtures/
+!data/fixtures/**
+!data/cache/
+!data/cache/**
+
+# Merged CSVs, meta, and figures. Per-cell caches stay local.
+results/*
+!results/fixture/
+!results/fixture/**
+!results/full/
+!results/full/**
+results/*/cells/
+
+scratch/
+
+# LaTeX build files
+*.aux
+*.log
+*.bbl
+*.blg
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz

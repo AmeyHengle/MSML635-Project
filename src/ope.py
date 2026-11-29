@@ -1,1 +1,0 @@
-"""Uniform log, IPS, DR."""
