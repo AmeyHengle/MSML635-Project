@@ -165,3 +165,37 @@ def test_frozen_winner_matches_the_ablation_table():
     assert recorded["s2_reached_target"] is common.SHIFTS.s2_reached_target
     assert recorded["s4_reached_target"] is common.SHIFTS.s4_reached_target
     assert float(winner["heldout_reward"]) == pytest.approx(recorded["selection_heldout_reward"])
+
+
+def test_cached_cell_keeps_a_matching_stamp_and_refuses_a_missing_one(tmp_path, monkeypatch):
+    """A stamped cell is reused. A cell with no stamp stops the run until --force."""
+    common = _experiments()
+    monkeypatch.setattr(common, "CELLS", tmp_path)
+    calls = {"n": 0}
+
+    def compute() -> pd.DataFrame:
+        calls["n"] += 1
+        return pd.DataFrame({"reward": [1.0]})
+
+    stamped_path = tmp_path / "rq1" / "lam=10_seed=0.csv"
+    stamped_path.parent.mkdir(parents=True)
+    pd.DataFrame({"reward": [1.0], common.CELL_STAMP: common.METRICS}).to_csv(
+        stamped_path, index=False
+    )
+    got = common.cached_cell("rq1", "lam=10_seed=0", compute, force=False)
+    assert calls["n"] == 0
+    assert common.CELL_STAMP not in got.columns
+    assert got["reward"].tolist() == [1.0]
+
+    bare_path = tmp_path / "rq1" / "lam=10_seed=1.csv"
+    pd.DataFrame({"reward": [0.0]}).to_csv(bare_path, index=False)
+    with pytest.raises(SystemExit, match=r"lam=10_seed=1\.csv[\s\S]*--force"):
+        common.cached_cell("rq1", "lam=10_seed=1", compute, force=False)
+    assert calls["n"] == 0
+
+    rewritten = common.cached_cell("rq1", "lam=10_seed=1", compute, force=True)
+    assert calls["n"] == 1
+    assert common.CELL_STAMP not in rewritten.columns
+    assert rewritten["reward"].tolist() == [1.0]
+    on_disk = pd.read_csv(bare_path)
+    assert on_disk[common.CELL_STAMP].eq(common.METRICS).all()

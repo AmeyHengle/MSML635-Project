@@ -333,6 +333,16 @@ def build_setup(seed: int = 0, dim: int | None = None, *, backend: str | None = 
 # --------------------------------------------------------------------------- #
 # Run metadata and resumable cells
 # --------------------------------------------------------------------------- #
+# Bump when a cell's columns, policies, or update rule change. Old cells
+# lack the cascade, PILOT, the matched Zero Router, and the hull sweep,
+# and their D-LinUCB rows discount only the pulled arm.
+METRICS = (
+    "heldout-ci,recovery-v2,apgr,select-latency,shift-calibration,"
+    "baselines-v1,per-round-discount"
+)
+CELL_STAMP = "cell_stamp"
+
+
 def check_or_write_meta(setup: Setup, *, force: bool = False) -> dict:
     """Record what produced this folder; refuse to mix incompatible runs.
 
@@ -356,13 +366,7 @@ def check_or_write_meta(setup: Setup, *, force: bool = False) -> dict:
         "shocked_arm": SHIFTS.shocked_arm,
         "s2_multiplier": SHIFTS.s2_multiplier,
         "s4_severity": SHIFTS.s4_severity,
-        # Bump when a cell's columns, policies, or update rule change. Old cells
-        # lack the cascade, PILOT, the matched Zero Router, and the hull sweep,
-        # and their D-LinUCB rows discount only the pulled arm.
-        "metrics": (
-            "heldout-ci,recovery-v2,apgr,select-latency,shift-calibration,"
-            "baselines-v1,per-round-discount"
-        ),
+        "metrics": METRICS,
     }
     path = RESULTS / "meta.json"
     if path.exists() and not force:
@@ -382,24 +386,36 @@ def check_or_write_meta(setup: Setup, *, force: bool = False) -> dict:
 def cached_cell(
     rq: str, key: str, compute: Callable[[], pd.DataFrame], *, force: bool = False
 ) -> pd.DataFrame:
-    """Return the cell's rows from disk if present, else compute and save them.
+    """Return the cell's rows when its stamp matches, else compute and save them.
 
     Each (experiment, setting, seed) cell is its own CSV, written atomically, so
-    a crash or Ctrl-C loses at most the cell in progress and a rerun skips
-    everything already finished.
+    a crash or Ctrl-C loses at most the cell in progress. A rerun skips a cell
+    only when its ``cell_stamp`` column equals the current metrics string. A
+    cell with no stamp, or an older one, stops the run. ``--force`` recomputes
+    and writes the current stamp. The stamp is stored on the cell and dropped
+    before the rows are returned.
     """
     path = CELLS / rq / f"{key}.csv"
     if path.exists() and not force:
+        cached = pd.read_csv(path)
+        stamps = cached[CELL_STAMP] if CELL_STAMP in cached.columns else pd.Series(dtype=object)
+        if stamps.empty or not stamps.eq(METRICS).all():
+            raise SystemExit(
+                f"{path} does not carry the current cell stamp ({METRICS}).\n"
+                f"Delete {path} (or pass --force) to recompute."
+            )
         print(f"  [{rq}] {key}: cached, skipped", flush=True)
-        return pd.read_csv(path)
+        return cached.drop(columns=[CELL_STAMP])
     start = time.time()
     df = compute()
+    stamped = df.copy()
+    stamped[CELL_STAMP] = METRICS
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".csv.tmp")
-    df.to_csv(tmp, index=False)
+    stamped.to_csv(tmp, index=False)
     tmp.replace(path)
     print(f"  [{rq}] {key}: done in {time.time() - start:.0f}s", flush=True)
-    return df
+    return stamped.drop(columns=[CELL_STAMP])
 
 
 def make_env(setup: Setup, lam: float, seed: int, schedule: ShiftSchedule | None = None):
