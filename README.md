@@ -11,19 +11,9 @@ evaluation study validated against simulator ground truth.
 
 ## Setup
 
-Install uv once:
-
-    curl -LsSf https://astral.sh/uv/install.sh | sh
-
-Then from the repo root:
-
-    uv sync
-    uv run pytest
-
-That is the entire setup. uv installs the pinned interpreter (3.12) and
-resolves all dependencies from uv.lock, so every collaborator gets an
-identical environment. `uv sync` includes the dev group (tests and linting)
-and pyarrow, which the committed parquet fixture needs.
+Setup, the fixture run, and the full run are in
+[Explainers/run.md](Explainers/run.md). That file is the one to follow:
+`uv sync`, `uv run pytest`, then the study scripts.
 
 ## Optional dependency groups
 
@@ -47,17 +37,20 @@ collaborator ever installs PyTorch.
       logs/         decision logger with propensities
     configs/        YAML experiment configs, one per research question
     tests/          verification tests
+    Explainers/     how to run the study, and short notes on the pipeline
     data/           gitignored; small fixture committed under data/fixtures
-    results/        gitignored except results/figures
+    results/full/       committed full-study run
+    results/fixture/    committed fixture run
+    results/figures/    older subsample figure set
 
 ## Data
 
 RouterBench (~1.47 GB) is not committed. Tests run against a small
 committed fixture, so a fresh clone needs no download.
 
-## Note on OBP
+## Estimators
 
-Open Bandit Pipeline is not a runtime dependency: it is capped at
-Python < 3.11 and transitively requires PyTorch and the CUDA toolchain.
-We implement the OPE estimators directly and use OBP only in a separate
-pinned environment to cross-validate them.
+IPS, SNIPS, and doubly robust are implemented in
+`src/router_bandit/evaluation/ope.py`.
+`test_ope_matches_known_value_on_uniform_logs` checks them against a known
+policy value on uniform logs.
