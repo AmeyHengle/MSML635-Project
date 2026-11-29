@@ -96,10 +96,13 @@ def _table_rq1_stream(ref: pd.DataFrame) -> None:
 
 
 def _table_rq1_heldout(ref: pd.DataFrame) -> None:
-    """Frozen held-out means at the reference lambda.
+    """Frozen held-out means at the reference lambda, plus two stream columns.
 
-    Seed-to-seed standard deviation is its own column. Each interval is the
-    mean of the per-seed bootstrap bounds, which were computed over queries.
+    Reward, quality, dollar cost, their intervals, and percent-of-supervised
+    are the frozen held-out replay. Regret and oracle match are the learning
+    stream. Seed-to-seed standard deviation is its own column. Each interval
+    is the mean of the per-seed bootstrap bounds, which were computed over
+    queries.
     """
     agg = ref.groupby("policy").agg(
         reward=("heldout_reward", "mean"), reward_sd=("heldout_reward", "std"),
@@ -115,8 +118,9 @@ def _table_rq1_heldout(ref: pd.DataFrame) -> None:
     lines = [
         r"\begin{tabular}{lrrrrrrrrrr}", r"\toprule",
         (
-            r"Policy & Reward & Seed SD & 95\% CI & Quality & 95\% CI & "
-            r"Cost (\$) & 95\% CI & \% Sup. & Regret & Oracle \% \\"
+            r"Policy & Held-out reward & Seed SD & 95\% CI & Held-out quality & 95\% CI & "
+            r"Held-out cost (\$) & 95\% CI & Held-out \% Sup. & "
+            r"Stream regret & Stream oracle \% \\"
         ),
         r"\midrule",
     ]
