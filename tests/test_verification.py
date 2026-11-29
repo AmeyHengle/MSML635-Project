@@ -3,6 +3,8 @@
 (i), (ii), and the split half of (v) live in ``test_data.py``. (iii) and (iv)
 need a linear bandit whose parameters are known, which RouterBench cannot
 provide, so they run on :class:`~router_bandit.data.synthetic.SyntheticStream`.
+The discounted-LinUCB clock checks sit here too. They need a known update, not
+a RouterBench file.
 """
 
 from __future__ import annotations
@@ -16,7 +18,7 @@ from router_bandit.baselines import aiq, non_decreasing_convex_hull
 from router_bandit.data import SyntheticStream, build, clean, load_raw
 from router_bandit.envs import BanditEnv
 from router_bandit.evaluation import doubly_robust, fit_reward_model, ips, run_policy, snips
-from router_bandit.policies import LinUCB, UniformRandom
+from router_bandit.policies import DiscountedLinUCB, LinUCB, UniformRandom
 
 FIXTURE = Path("data/fixtures/rb0_sample5k.parquet")
 needs_fixture = pytest.mark.skipif(
@@ -101,6 +103,51 @@ def test_ope_matches_known_value_on_uniform_logs():
     for name, errs in errors.items():
         bias = float(np.mean(errs))
         assert abs(bias) < 0.05, f"{name} bias {bias:+.4f} is outside 0.05"
+
+
+# --------------------------------------------------------------------------- #
+# Discounted LinUCB: per-round clock, ridge left in place
+# --------------------------------------------------------------------------- #
+def test_discounted_linucb_matches_linucb_when_gamma_is_one():
+    """gamma = 1 follows the LinUCB update, so the two policies pull the same arms."""
+    stream = SyntheticStream(
+        n_rounds=40,
+        n_arms=4,
+        dim=3,
+        noise=0.0,
+        skill_scale=0.25,
+        seed=0,
+    )
+    kwargs = {"alpha": 1.0, "ridge": 1.0, "seed": 0}
+    discounted = run_policy(
+        BanditEnv(stream, lam=0.0, seed=0),
+        DiscountedLinUCB(stream.n_arms, stream.dim, gamma=1.0, **kwargs),
+    )
+    plain = run_policy(
+        BanditEnv(stream, lam=0.0, seed=0),
+        LinUCB(stream.n_arms, stream.dim, **kwargs),
+    )
+    assert np.array_equal(discounted.actions, plain.actions)
+
+
+def test_idle_arm_weight_forgets_by_the_round_and_keeps_the_ridge():
+    """One unit observation, then k idle rounds, weighs ``gamma**k / (gamma**k + ridge)``.
+
+    A per-pull clock never touches this arm, and a discount that also shrinks
+    the ridge leaves the estimate at ``1 / (1 + ridge)``. Both miss this value.
+    """
+    ridge = 1.0
+    gamma = 0.5
+    k = 5
+    policy = DiscountedLinUCB(2, 1, alpha=0.0, gamma=gamma, ridge=ridge, seed=0)
+    context = np.array([1.0])
+    policy.update(0, context, 0, 1.0)
+    for t in range(1, k + 1):
+        policy.update(t, context, 1, 0.0)
+
+    expected = gamma**k / (gamma**k + ridge)
+    assert abs(expected - 1.0 / (1.0 + ridge)) > 1e-3
+    assert float(policy.theta[0, 0]) == pytest.approx(expected)
 
 
 # --------------------------------------------------------------------------- #
