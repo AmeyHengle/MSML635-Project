@@ -356,9 +356,13 @@ def check_or_write_meta(setup: Setup, *, force: bool = False) -> dict:
         "shocked_arm": SHIFTS.shocked_arm,
         "s2_multiplier": SHIFTS.s2_multiplier,
         "s4_severity": SHIFTS.s4_severity,
-        # Bump when a cell gains columns or policies. Old cells lack the cascade,
-        # the PILOT-style router, the lambda-matched Zero Router, and the hull sweep.
-        "metrics": "heldout-ci,recovery-v2,apgr,select-latency,shift-calibration,baselines-v1",
+        # Bump when a cell's columns, policies, or update rule change. Old cells
+        # lack the cascade, PILOT, the matched Zero Router, and the hull sweep,
+        # and their D-LinUCB rows discount only the pulled arm.
+        "metrics": (
+            "heldout-ci,recovery-v2,apgr,select-latency,shift-calibration,"
+            "baselines-v1,per-round-discount"
+        ),
     }
     path = RESULTS / "meta.json"
     if path.exists() and not force:
