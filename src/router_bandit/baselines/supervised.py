@@ -19,35 +19,19 @@ __all__ = ["SupervisedRouter"]
 
 
 class SupervisedRouter(Policy):
-    """Per-arm reward regression fitted with full information.
+    """Per-arm ridge regression fitted with full information.
 
-    Parameters
-    ----------
-    model:
-        ``"ridge"`` (default) matches LinUCB's hypothesis class, so RQ1
-        isolates the effect of *feedback* rather than of model capacity.
-        ``"gbdt"`` fits gradient-boosted trees instead, as a capacity ablation.
+    Ridge matches LinUCB's hypothesis class, so RQ1 isolates the effect of
+    feedback rather than of model capacity. The reported name stays
+    ``Supervised(ridge)``.
     """
 
     loggable = False
 
-    def __init__(self, *, model: str = "ridge", alpha: float = 1.0, seed: int = 0) -> None:
-        self.model = model
+    def __init__(self, *, alpha: float = 1.0) -> None:
         self.alpha = float(alpha)
-        self.seed = int(seed)
         self._models: list = []
-        self.name = f"Supervised({model})"
-
-    def _make(self):
-        if self.model == "ridge":
-            from sklearn.linear_model import Ridge
-
-            return Ridge(alpha=self.alpha)
-        if self.model == "gbdt":
-            from sklearn.ensemble import HistGradientBoostingRegressor
-
-            return HistGradientBoostingRegressor(random_state=self.seed, max_iter=150)
-        raise ValueError(f"unknown model {self.model!r}")
+        self.name = "Supervised(ridge)"
 
     def fit(self, X: np.ndarray, rewards: np.ndarray) -> SupervisedRouter:
         """Fit one regressor per arm.
@@ -63,9 +47,11 @@ class SupervisedRouter(Policy):
         rewards = np.asarray(rewards, dtype=np.float64)
         if X.shape[0] != rewards.shape[0]:
             raise ValueError(f"X has {X.shape[0]} rows, rewards has {rewards.shape[0]}")
+        from sklearn.linear_model import Ridge
+
         self._models = []
         for arm in range(rewards.shape[1]):
-            est = self._make()
+            est = Ridge(alpha=self.alpha)
             est.fit(X, rewards[:, arm])
             self._models.append(est)
         return self

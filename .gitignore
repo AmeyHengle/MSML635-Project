@@ -7,29 +7,26 @@ __pycache__/
 .DS_Store
 .ipynb_checkpoints/
 
+# Full RouterBench release and the Hugging Face download cache.
+data/raw/
+
+# Keep the subsample fixture and the MiniLM embedding cache.
 data/*
 !data/fixtures/
 !data/fixtures/**
-
-results/*
-!results/figures/
-!results/figures/**
-
-# Full RouterBench release: large, and not ours to redistribute
-data/raw/
-# Keep the subsample fixture and the interim results and figures in git
-!data/fixtures/
-!data/fixtures/**
-# Cached MiniLM embeddings. data/* ignores this directory unless it is re-included.
 !data/cache/
 !data/cache/**
+
+# Merged CSVs, meta, and figures. Per-cell caches stay local.
+results/*
 !results/fixture/
+!results/fixture/**
 !results/full/
-!results/figures/
-# Per-cell experiment caches (merged rq*.csv files are committed)
+!results/full/**
 results/*/cells/
-# Personal one-off scripts (also skipped by ruff)
+
 scratch/
+
 # LaTeX build files
 *.aux
 *.log
@@ -39,10 +36,3 @@ scratch/
 *.fls
 *.fdb_latexmk
 *.synctex.gz
-# Python and tooling
-__pycache__/
-.venv/
-.pytest_cache/
-.ruff_cache/
-.ipynb_checkpoints/
-.DS_Store

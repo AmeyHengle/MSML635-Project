@@ -439,10 +439,10 @@ def make_heldout_env(setup: Setup, lam: float, seed: int):
     return BanditEnv(stream, lam=lam, seed=seed), stream
 
 
-def fit_supervised(setup: Setup, stream, lam: float, model: str = "ridge") -> SupervisedRouter:
+def fit_supervised(setup: Setup, stream, lam: float) -> SupervisedRouter:
     X = stream.feature_matrix()[setup.splits.calibration]
     rewards = setup.data.rewards(lam)[setup.splits.calibration]
-    return SupervisedRouter(model=model).fit(X, rewards)
+    return SupervisedRouter().fit(X, rewards)
 
 
 def calibration_stats(setup: Setup) -> tuple[np.ndarray, np.ndarray]:
@@ -515,6 +515,6 @@ def build_policies(setup: Setup, stream, env, lam: float, seed: int, *, which: s
     ]
     if which == "bandits":
         return bandits
-    if which == "references":
-        return references
+    if which != "all":
+        raise ValueError(f"which must be 'all' or 'bandits', got {which!r}")
     return references + bandits

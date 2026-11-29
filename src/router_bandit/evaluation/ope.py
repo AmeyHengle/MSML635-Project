@@ -1,16 +1,9 @@
 """Off-policy evaluation: IPS, SNIPS, and the doubly robust estimator.
 
-Implemented directly rather than via the Open Bandit Pipeline. OBP declares
-``requires-python >=3.8,<3.11`` and transitively pulls PyTorch and the CUDA
-toolchain -- several gigabytes -- for estimators that are closed-form
-expressions of a few lines. Keeping them here removes a hard Python ceiling
-from the project; OBP is retained only in a separate pinned environment to
-cross-check these implementations.
-
-RQ3 asks whether these estimators can be trusted for routing. Because the
-simulator retains every arm's reward, the true value of any evaluation policy
-is computable, so each estimator's bias and RMSE are measurable rather than
-assumed.
+The proposal cites the Open Bandit Pipeline. OBP requires Python below 3.11
+and pulls in PyTorch for estimators that are closed-form expressions of a few
+lines, so these functions are the same estimators, written here. RQ3 checks
+them against simulator ground truth, which knows every arm's reward.
 """
 
 from __future__ import annotations
@@ -19,7 +12,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-__all__ = ["OPEResult", "doubly_robust", "fit_reward_model", "ips", "on_policy_value", "snips"]
+__all__ = ["OPEResult", "doubly_robust", "fit_reward_model", "ips", "snips"]
 
 
 @dataclass(frozen=True)
@@ -27,14 +20,6 @@ class OPEResult:
     estimator: str
     value: float
     std_error: float
-
-    def error_against(self, truth: float) -> float:
-        return self.value - truth
-
-
-def on_policy_value(rewards: np.ndarray) -> float:
-    """Ground-truth value when the evaluation policy was actually run."""
-    return float(np.mean(rewards))
 
 
 def _indicator(actions: np.ndarray, target_actions: np.ndarray) -> np.ndarray:

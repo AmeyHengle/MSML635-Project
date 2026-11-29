@@ -12,7 +12,6 @@ from .loaders import RouterBenchData, build, clean, load, load_raw, parse_prompt
 from .registry import (
     MODELS,
     N_ARMS,
-    PREMIUM_MODELS,
     SHORT_NAMES,
     arm_index,
     cost_col,
@@ -28,7 +27,6 @@ from .synthetic import SyntheticStream
 __all__ = [
     "MODELS",
     "N_ARMS",
-    "PREMIUM_MODELS",
     "SHORT_NAMES",
     "FeatureBackend",
     "RouterBenchData",

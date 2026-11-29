@@ -17,7 +17,6 @@ from .ope import (
     doubly_robust,
     fit_reward_model,
     ips,
-    on_policy_value,
     snips,
 )
 from .runner import RunResult, run_policy
@@ -34,7 +33,6 @@ __all__ = [
     "fit_reward_model",
     "heldout_summary",
     "ips",
-    "on_policy_value",
     "performance_gap_recovered",
     "pool_reference_arms",
     "recovery_time",

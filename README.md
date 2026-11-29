@@ -29,19 +29,21 @@ collaborator ever installs PyTorch.
 ## Layout
 
     src/router_bandit/
-      data/         stream protocol: RouterBench loader + synthetic generator
-      envs/         bandit environment, shift scheduler, arm registry, costs
-      policies/     epsilon-greedy, LinUCB, LinTS, discounted LinUCB
-      baselines/    oracle, Zero Router, supervised, cascade
-      evaluation/   regret, cost-quality frontier, OPE (IPS / SNIPS / DR)
+      data/         RouterBench loader, TF-IDF features, stream, synthetic bandit
+      envs/         bandit feedback, arm registry, costs, shift scheduler
+      policies/     epsilon-greedy, LinUCB, LinTS, discounted LinUCB, PILOT-style
+      baselines/    oracle, Zero Router, supervised ridge, cascade
+      evaluation/   regret, frontier, recovery, OPE (IPS / SNIPS / DR)
       logs/         decision logger with propensities
-    configs/        YAML experiment configs, one per research question
-    tests/          verification tests
-    Explainers/     how to run the study, and short notes on the pipeline
-    data/           gitignored; small fixture committed under data/fixtures
-    results/full/       committed full-study run
-    results/fixture/    committed fixture run
-    results/figures/    older subsample figure set
+    configs/        frozen YAML, one file per research question
+    experiments/    run_all.py, feature ablation, tables, figures
+    notebooks/      data_exploration.ipynb, the dataset figures and pool tables
+    tests/          verification tests from the proposal
+    Explainers/     how to run the study, and how each piece behaves
+    report/         interim report and the LaTeX tables it inputs
+    data/fixtures/  5,000-row subsample; the full pickle is downloaded, not committed
+    results/full/   full-study CSVs and figures
+    results/fixture/  fixture-run CSVs, including the feature-ablation table
 
 ## Data
 

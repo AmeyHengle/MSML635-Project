@@ -62,13 +62,6 @@ SHORT_NAMES: Final[dict[str, str]] = {
     "gpt-4-1106-preview": "gpt-4",
 }
 
-#: Models usually treated as the "premium" tier when reporting escalation rates.
-PREMIUM_MODELS: Final[tuple[str, ...]] = (
-    "claude-v1",
-    "claude-v2",
-    "gpt-4-1106-preview",
-)
-
 
 def quality_col(model: str) -> str:
     """Column holding the quality score for ``model``."""
@@ -110,6 +103,12 @@ def short_names() -> list[str]:
     return [short(m) for m in MODELS]
 
 
+#: Premium tier used by the data-exploration notebook's lambda table.
+PREMIUM_MODELS: Final[tuple[str, ...]] = (
+    "claude-v1",
+    "claude-v2",
+    "gpt-4-1106-preview",
+)
 PREMIUM_INDICES: Final[tuple[int, ...]] = tuple(arm_index(m) for m in PREMIUM_MODELS)
 
 # --------------------------------------------------------------------------- #

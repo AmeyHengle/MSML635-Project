@@ -10,7 +10,7 @@ The study set is built in `experiments/common.py`. Context dimension is 33: 32 T
 
 **Oracle** reads `env.truth` and pulls the best available arm. It is the regret baseline. It sees rewards the other policies do not.
 
-**Supervised (ridge)** fits one ridge regressor per arm on the calibration split, using every arm's reward on every calibration query. The hypothesis matches LinUCB, so the comparison is about feedback. The study uses the ridge variant. A gradient-boosting option exists and is not in the reported set.
+**Supervised (ridge)** fits one ridge regressor per arm on the calibration split, using every arm's reward on every calibration query. The hypothesis matches LinUCB, so the comparison is about feedback.
 
 **Zero Router** ignores the query. On the calibration means it keeps the arms on the non-decreasing convex hull of cost against quality, and mixes two hull arms to hit a target cost. The comparison row targets the oracle's mean normalised spend at the current lambda. RQ1 also sweeps that hull. The hull curve is marked `frontier` and is kept out of the comparison tables.
 
@@ -20,7 +20,7 @@ The study set is built in `experiments/common.py`. Context dimension is 33: 32 T
 
 **LinUCB** (`alpha = 0.3`) is disjoint LinUCB. Each arm has a ridge regression of reward on context. The score is `theta · x + alpha * sqrt(x' A^{-1} x)`. The inverse is maintained with the Sherman-Morrison update, which touches only the pulled arm.
 
-**LinTS** (`v = 0.2`) draws a coefficient vector from each arm's posterior and acts greedily on the draw. The study does not turn on the Monte Carlo propensity estimate, so LinTS is not used as a logger.
+**LinTS** (`v = 0.2`) draws a coefficient vector from each arm's posterior and acts greedily on the draw. The draw has no closed-form propensity, so LinTS is not a logging policy. RQ3 logs uniform and epsilon-greedy instead.
 
 **PILOT-style** is LinUCB with two additions from PILOT. The posterior starts at a ridge fit of the calibration rewards, held with one pseudo-count of strength across the whole calibration split. `select` then refuses an arm whose mean cost would push cumulative spend above `pace * (t + 1)`, where `pace` is the oracle's mean spend at this lambda. If every arm would break the pace, it takes the cheapest available arm. It prices arms with the calibration mean costs, not with the query's cost vector.
 

@@ -195,9 +195,9 @@ class LinTS(Policy):
     """Linear Thompson sampling (Agrawal & Goyal, 2013).
 
     Draws ``theta_a ~ N(theta_hat_a, v^2 A_a^-1)`` and acts greedily on the
-    draw. Stochastic, but its action distribution has no closed form, so
-    propensities are estimated by Monte Carlo when ``mc_propensity`` is set --
-    needed only if it is used as a logging policy.
+    draw. The action distribution has no closed form, so this policy is not a
+    logging policy: the recorded propensity is 1. RQ3 logs uniform and
+    epsilon-greedy instead.
     """
 
     loggable = False
@@ -210,30 +210,22 @@ class LinTS(Policy):
         v: float = 0.25,
         ridge: float = 1.0,
         seed: int = 0,
-        mc_propensity: int = 0,
     ) -> None:
         self.v = float(v)
-        self.mc_propensity = int(mc_propensity)
         self._core = _LinearBase(n_arms, dim, ridge=ridge, seed=seed)
         self.name = f"LinTS(v={v:g})"
-        self.loggable = self.mc_propensity > 0
 
-    def _sample_scores(self, x: np.ndarray, available: np.ndarray, n: int = 1) -> np.ndarray:
+    def _sample_scores(self, x: np.ndarray, available: np.ndarray) -> np.ndarray:
         core = self._core
         mean = core._theta[available] @ x
         var = np.einsum("i,aij,j->a", x, core._A_inv[available], x)
         sd = self.v * np.sqrt(np.maximum(var, 0.0))
-        return mean + sd * core._rng.normal(size=(n, available.size))
+        return mean + sd * core._rng.normal(size=available.size)
 
     def select(self, t: int, context: np.ndarray, available: np.ndarray) -> tuple[int, float]:
         x = np.asarray(context, dtype=np.float64)
-        action_local = int(np.argmax(self._sample_scores(x, available)[0]))
-        propensity = 1.0
-        if self.mc_propensity > 0:
-            draws = self._sample_scores(x, available, self.mc_propensity)
-            picks = np.argmax(draws, axis=1)
-            propensity = float(max((picks == action_local).mean(), 1.0 / self.mc_propensity))
-        return int(available[action_local]), propensity
+        action_local = int(np.argmax(self._sample_scores(x, available)))
+        return int(available[action_local]), 1.0
 
     def update(self, t: int, context: np.ndarray, action: int, reward: float) -> None:
         self._core.update(t, context, action, reward)

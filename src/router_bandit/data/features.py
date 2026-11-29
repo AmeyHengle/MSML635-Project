@@ -57,13 +57,6 @@ class FeatureBackend(ABC):
     def transform(self, texts: Sequence[str]) -> np.ndarray:
         """Return ``(len(texts), n_components)`` float32."""
 
-    def fit_transform(self, texts: Sequence[str]) -> np.ndarray:
-        return self.fit(texts).transform(texts)
-
-    @property
-    def name(self) -> str:
-        return type(self).__name__
-
 
 class TfidfSvdBackend(FeatureBackend):
     """Character-ngram TF-IDF reduced with truncated SVD.
@@ -73,8 +66,8 @@ class TfidfSvdBackend(FeatureBackend):
     n_components:
         Output dimensionality ``d``. The proposal sweeps ``{32, 64, 128}``.
     analyzer, ngram_range:
-        Default to character ngrams so non-whitespace-delimited languages are
-        handled. Switch to ``analyzer="word"`` for an English-only ablation.
+        Character n-grams, so the Chinese-language tail of RouterBench does not
+        collapse under word tokenisation.
     """
 
     def __init__(
