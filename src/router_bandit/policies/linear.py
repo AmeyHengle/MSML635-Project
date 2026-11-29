@@ -7,8 +7,9 @@ posterior sample (LinTS). :class:`PilotStyle` is the same LinUCB update with a
 calibration ridge prior and a paced spend cap, the two pieces of PILOT
 (Panda et al., 2025) this study compares against.
 
-The inverse design matrices are maintained incrementally with the
-Sherman-Morrison identity, so an update is ``O(d^2)`` rather than ``O(d^3)``.
+LinUCB and LinTS keep the inverse design matrices with the Sherman-Morrison
+identity, so an update is ``O(d^2)`` rather than ``O(d^3)``. Discounted
+LinUCB ages the Gram of every arm and refreshes its inverse.
 """
 
 from __future__ import annotations
@@ -103,14 +104,22 @@ class LinUCB(Policy):
 
 
 class DiscountedLinUCB(LinUCB):
-    """LinUCB with geometric forgetting, after Russac et al. (2019).
+    """LinUCB with per-round geometric forgetting, after Russac et al. (2019).
 
-    Down-weights older observations by ``gamma`` each round, so the posterior
-    tracks a drifting reward function instead of averaging over it. This is the
+    Each update ages every arm by the rounds since the previous update, then
+    adds the new observation on the chosen arm only. Idle arms fade too, so a
+    shift is not stuck with a pre-shift fit on arms the policy stopped pulling.
+    The ridge stays put. With ``dt = t - last_t``,
+
+    ``V <- gamma**dt * V + (1 - gamma**dt) * ridge * I`` and ``b <- gamma**dt * b``.
+
+    The first update does not age. ``reset`` clears the clock. This is the
     same mechanism ParetoBandit calls "geometric forgetting"; we use it as the
     non-stationary variant for RQ2 rather than as a contribution.
 
-    ``gamma = 1`` recovers plain LinUCB.
+    ``gamma = 1`` takes the LinUCB update, so the two policies match. For
+    ``gamma < 1`` the discounted Gram is inverted directly. Study contexts are
+    33-dimensional, so one inverse per touched arm per round is enough.
     """
 
     def __init__(
@@ -128,14 +137,58 @@ class DiscountedLinUCB(LinUCB):
         super().__init__(n_arms, dim, alpha=alpha, ridge=ridge, seed=seed)
         self.gamma = float(gamma)
         self.name = f"D-LinUCB(a={alpha:g},g={gamma:g})"
+        self._last_t: int | None = None
+        self.reset()
+
+    def reset(self) -> None:
+        super().reset()
+        self._last_t = None
+        if self.gamma < 1.0:
+            d, k = self._core.dim, self._core.n_arms
+            self._V = np.repeat((self._core.ridge * np.eye(d))[None, :, :], k, axis=0)
 
     def update(self, t: int, context: np.ndarray, action: int, reward: float) -> None:
+        if self.gamma == 1.0:
+            super().update(t, context, action, reward)
+            return
+
         core = self._core
-        if self.gamma < 1.0:
-            # Discounting A means inflating A^-1 by the same factor.
-            core._A_inv[action] /= self.gamma
-            core._b[action] *= self.gamma
-        super().update(t, context, action, reward)
+        if self._last_t is None:
+            elapsed = 0
+        else:
+            elapsed = int(t) - self._last_t
+            if elapsed < 0:
+                raise ValueError(
+                    f"round index went backwards: t={t}, last update at {self._last_t}"
+                )
+
+        # No observations yet means V is still ridge * I. Aging that prior is
+        # the identity, so leave those arms untouched and keep the initial inverse.
+        if elapsed:
+            decay = self.gamma ** elapsed
+            active = np.flatnonzero(core._counts > 0)
+            if active.size:
+                eye = np.eye(core.dim)
+                self._V[active] = (
+                    decay * self._V[active] + (1.0 - decay) * core.ridge * eye
+                )
+                core._b[active] *= decay
+
+        x = np.asarray(context, dtype=np.float64)
+        self._V[action] += np.outer(x, x)
+        core._b[action] += reward * x
+        core._counts[action] += 1
+
+        if elapsed:
+            refresh = np.flatnonzero(core._counts > 0)
+            core._A_inv[refresh] = np.linalg.inv(self._V[refresh])
+            for arm in refresh:
+                core._refresh_theta(int(arm))
+        else:
+            core._A_inv[action] = np.linalg.inv(self._V[action])
+            core._refresh_theta(action)
+
+        self._last_t = int(t)
 
 
 class LinTS(Policy):
