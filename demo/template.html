@@ -184,6 +184,7 @@ button:focus-visible { outline: 1px solid var(--text-2); outline-offset: 4px; }
   'use strict';
   const payload = JSON.parse(document.getElementById('payload').textContent);
   const Sim = window.RouterSim;
+  Sim.prepare(payload);                 // replay order (config.order), applied once
   const M = payload.models, K = M.length;
   const ORDER = M.map((_, i) => i).sort((a, b) => M[a].cost - M[b].cost);   // cheapest first
   const COLORS = { frozen: '#AEB7C8', linucb: '#66C2FF', dlinucb: '#F2B43C', zero: '#66C2FF', prior: '#FF8BAE' };
@@ -384,6 +385,12 @@ button:focus-visible { outline: 1px solid var(--text-2); outline-offset: 4px; }
     // end labels in the right margin, pushed apart so they never collide
     ends.sort((u, w) => u.y - w.y);
     for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 24) ends[i].y = ends[i - 1].y + 24;
+    // ...and never below the zero line, where the axis labels sit: stack upwards from there
+    const last = ends.length - 1;
+    if (ends[last].y > C.y1) {
+      ends[last].y = C.y1;
+      for (let i = last - 1; i >= 0; i--) if (ends[i + 1].y - ends[i].y < 24) ends[i].y = ends[i + 1].y - 24;
+    }
     const lx = C.x1 + 22;
     ends.forEach((e) => {
       const L = ch.lbls[e.p];
@@ -433,7 +440,9 @@ button:focus-visible { outline: 1px solid var(--text-2); outline-offset: 4px; }
     const N = res.N, t0 = res.t0;
     const sh = (key, a, at, w) => { const p = res.keys.indexOf(key); return p < 0 ? 0 : Sim.share(res, p, at, a, w); };
     const pct = (v) => Math.round(100 * v) + '%';
-    const rate = (key, from, to) => { const p = res.keys.indexOf(key); return (res.cumReg[p * (N + 1) + to] - res.cumReg[p * (N + 1) + from]) / Math.max(1, to - from); };
+    const rate = (key, from, to) => { const p = res.keys.indexOf(key); return p < 0 ? Infinity : (res.cumReg[p * (N + 1) + to] - res.cumReg[p * (N + 1) + from]) / Math.max(1, to - from); };
+    const share = (f) => f >= 0.999 ? 'all of its correct answers' : Math.abs(f - 0.5) < 0.01 ? 'half of its correct answers'
+      : Math.abs(f - 0.8) < 0.01 ? 'four in five of its correct answers' : `${Math.round(100 * f)}% of its correct answers`;
     if (t === 0) return ['Real RouterBench queries arrive one at a time. Each router sees the reward of the model it picks, and nothing else.', false];
     if (res.scene === 'join') {
       const y = name(res.newcomer);
@@ -444,28 +453,28 @@ button:focus-visible { outline: 1px solid var(--text-2); outline-offset: 4px; }
       const w = Math.min(W, t - t0);
       return [`Since ${y} joined: ${pct(sh('zero', res.newcomer, t, w))} of today's LinUCB traffic goes to it, against ${pct(sh('prior', res.newcomer, t, w))} when it starts as the average model.`, true];
     }
-    if (res.scene === 'break' && t === t0) return [`Next query: ${name(res.target)} silently gets worse. Half of its correct answers will fail, and no router is told.`, true];
-    if (t < 120) return ['The bandits start out knowing nothing, so they explore. The frozen router was trained offline on all eleven labels.', false];
+    const a = res.target, A = res.scene === 'break' ? name(a) : '', broke = res.scene === 'break' ? share(res.cfg.flip) : '';
+    if (res.scene === 'break' && t === t0) return [`Next query: ${A} silently gets worse. From now on ${broke} fail, and no router is told.`, true];
+    if (t < 120) return ['The bandits start out knowing nothing, so they explore. The frozen router was trained offline on every label.', false];
     if (res.scene === 'learn' || t < t0) {
-      const a = res.scene === 'break' ? res.target : -1;
-      const rl = rate('linucb', Math.max(0, t - 200), t), rf = rate('frozen', Math.max(0, t - 200), t);
-      const close = rl <= rf * 1.15;
-      const base = close ? 'Learning from one outcome per query, LinUCB now loses about as little per query as the frozen router.'
-        : 'LinUCB is still catching up with the frozen router, which saw every label.';
-      if (res.scene === 'break' && t > t0 - 200) return [`${base} ${name(a)} carries ${pct(sh('linucb', a, t, W))} of LinUCB's traffic.`, false];
-      return [base, false];
+      if (res.scene === 'break' && t > t0 - 150) return [`${A} is the frozen router's favourite: ${pct(sh('frozen', a, t, W))} of its traffic. Watch what happens when it breaks.`, false];
+      const from = Math.max(0, t - 200), rf = rate('frozen', from, t), rl = rate('linucb', from, t), rd = rate('dlinucb', from, t);
+      const who = rd < rl ? 'discounted LinUCB' : 'plain LinUCB';
+      return [Math.min(rl, rd) <= rf * 1.15
+        ? `Learning from one outcome per query, ${who} now loses about as little per query as the frozen router, which saw every label.`
+        : 'The bandits are still catching up with the frozen router, which saw every label.', false];
     }
     // break, after t0
-    const a = res.target, A = name(a);
-    if (t < t0 + 50) return [`${A} has silently got worse: half of its correct answers now fail. No router was told.`, true];
+    if (t < t0 + 50) return [`${A} has silently got worse: ${broke} now fail. No router was told.`, true];
     const pre = (k) => sh(k, a, t0, W), now = (k) => sh(k, a, t, Math.min(W, t - t0));
     const parts = [];
-    if (pre('dlinucb') >= 0.1 && now('dlinucb') <= 0.5 * pre('dlinucb')) parts.push(`Discounted LinUCB has moved traffic off ${A} (${pct(pre('dlinucb'))} → ${pct(now('dlinucb'))})`);
+    if (pre('frozen') >= 0.05) parts.push(`the frozen router still sends it ${pct(now('frozen'))} of its traffic`);
+    if (pre('dlinucb') >= 0.1 && now('dlinucb') <= 0.5 * pre('dlinucb')) parts.push(`discounted LinUCB has moved off it (${pct(pre('dlinucb'))} → ${pct(now('dlinucb'))})`);
     if (pre('linucb') >= 0.1) parts.push(now('linucb') >= 0.6 * pre('linucb') ? `plain LinUCB still trusts its long memory (${pct(now('linucb'))})` : `plain LinUCB moves later (${pct(pre('linucb'))} → ${pct(now('linucb'))})`);
-    if (pre('frozen') >= 0.05) parts.push('the frozen router never updates');
+    else if (pre('linucb') < 0.05) parts.push('plain LinUCB never relied on it');
     if (!parts.length) return [`${A} keeps failing. Watch whose regret line bends upward.`, true];
-    const s = parts.join('; ');
-    return [s.charAt(0).toUpperCase() + s.slice(1) + '.', true];
+    const txt = parts.join('; ');
+    return [txt.charAt(0).toUpperCase() + txt.slice(1) + '.', true];
   }
 
   // ------------------------------------------------------------------ render
@@ -478,7 +487,7 @@ button:focus-visible { outline: 1px solid var(--text-2); outline-offset: 4px; }
     const key = txt + alert;
     if (key !== lastCaption) {
       lastCaption = key; const c = $('#caption');
-      c.innerHTML = ''; if (alert) c.appendChild(el('span', 'dot')); c.appendChild(document.createTextNode(txt));
+      c.innerHTML = ''; c.style.fontSize = txt.length > 118 ? '22px' : ''; if (alert) c.appendChild(el('span', 'dot')); c.appendChild(document.createTextNode(txt));
     }
     if (animate) { const r = $('#ring'); r.classList.add('pulse'); setTimeout(() => r.classList.remove('pulse'), 150); }
     $('#playicon').innerHTML = playing ? '<rect x="6" y="5" width="3.4" height="12"/><rect x="12.6" y="5" width="3.4" height="12"/>' : '<path d="M7 4.5v13l11-6.5z"/>';

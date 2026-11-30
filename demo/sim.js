@@ -6,14 +6,17 @@
  * Policies
  *   frozen   supervised ridge router fit on every calibration reward; never updates
  *   linucb   disjoint LinUCB (alpha 0.3, ridge 1), as in the study
- *   dlinucb  LinUCB with geometric forgetting (Russac et al. 2019): every round each arm's
- *            evidence is discounted by gamma, the ridge term is kept
+ *   dlinucb  discounted LinUCB with the study's rule: every round, every model's evidence is
+ *            discounted (A <- gamma A, b <- gamma b), so estimates stay put while the
+ *            uncertainty of models not tried lately grows and they get re-tried
+ *   zero     LinUCB as today: a model that joins mid-stream starts at zero
  *   prior    LinUCB whose newly arrived model starts as the average model (onboarding study)
  * Scenes
  *   learn    no shift
  *   break    S4: from t0, the target model's correct answers fail with probability `flip`
  *            (decided per query by a hash of its id, identical for every router)
  *   join     S1: the newcomer is unavailable to everyone before t0
+ * Replay order: config.order seeds a shuffle of the rows (0 keeps the export's order).
  */
 (function (root) {
   'use strict';
@@ -65,6 +68,16 @@
     return (h >>> 0) / 4294967296;
   }
 
+  // seeded replay order: the same in the page and in the Node checks (0 keeps the export's order)
+  function shuffleRows(rows, seed) {
+    if (!seed) return rows;
+    let s = (seed * 2654435761) % 4294967296 || 1;
+    const rnd = () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
+    const out = rows.slice();
+    for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const tmp = out[i]; out[i] = out[j]; out[j] = tmp; }
+    return out;
+  }
+
   // ---------------------------------------------------------------- linear bandit state
   function Linear(K, d, opts) {
     this.K = K; this.d = d;
@@ -104,23 +117,13 @@
   Linear.prototype.update = function (x, a, r) {
     const d = this.d, K = this.K;
     if (this.gamma < 1) {
-      const g = this.gamma, rg = (1 - g) * this.ridge;
+      const g = this.gamma;
       for (let k = 0; k < K; k++) {
         const o = k * d * d;
-        for (let i = 0; i < d * d; i++) this.A[o + i] *= g;
-        for (let i = 0; i < d; i++) { this.A[o + i * d + i] += rg; this.b[k * d + i] *= g; }
+        for (let i = 0; i < d * d; i++) { this.Ainv[o + i] /= g; this.A[o + i] *= g; }
+        for (let i = 0; i < d; i++) this.b[k * d + i] *= g;
         this.n[k] *= g;
       }
-      const o = a * d * d;
-      for (let i = 0; i < d; i++) { const xi = x[i]; for (let j = 0; j < d; j++) this.A[o + i * d + j] += xi * x[j]; this.b[a * d + i] += r * xi; }
-      this.n[a] += 1;
-      for (let k = 0; k < K; k++) {
-        const ok = k * d * d;
-        spdInverse(this.A.subarray(ok, ok + d * d), d, this.Ainv.subarray(ok, ok + d * d));
-        matVec(this.Ainv, this.b.subarray(k * d, k * d + d), d, ok, this.u);
-        for (let i = 0; i < d; i++) this.theta[k * d + i] = this.u[i];
-      }
-      return;
     }
     // Sherman-Morrison
     const o = a * d * d, u = this.u;
@@ -147,7 +150,7 @@
     const N = payload.rows.length;
     const ids = payload.models.map((m) => m.id);
     const cfg = Object.assign({
-      alpha: 0.3, ridge: 1, gamma: 0.995, strength: 20, flip: 0.5, window: 100,
+      alpha: 0.3, ridge: 1, gamma: 0.997, strength: 20, flip: 0.8, window: 100, order: 0,
       t0: Math.floor(N / 2), target: 'auto', newcomer: ids.indexOf('zero-one-ai/Yi-34B-Chat'),
     }, payload.config || {});
     return cfg;
@@ -169,7 +172,13 @@
     return best;
   }
 
+  function prepare(payload) {
+    if (!payload._ordered) { payload.rows = shuffleRows(payload.rows, defaults(payload).order); payload._ordered = true; }
+    return payload;
+  }
+
   function run(payload, scene, override) {
+    prepare(payload);
     const cfg = Object.assign(defaults(payload), override || {});
     const rows = payload.rows, N = rows.length, K = payload.models.length, d = rows[0].x.length;
     const lam = payload.lambda, scale = payload.meta.cost_scale;
@@ -251,7 +260,7 @@
     return (res.cumPick[base + t * K + a] - res.cumPick[base + lo * K + a]) / n;
   }
 
-  const api = { run, share, hash01, defaults, autoTarget, POLICY_INFO };
+  const api = { run, prepare, share, hash01, defaults, autoTarget, shuffleRows, POLICY_INFO };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RouterSim = api;
 })(typeof window !== 'undefined' ? window : this);

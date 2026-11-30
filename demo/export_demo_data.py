@@ -5,7 +5,8 @@ Usually run through ``demo/build_demo.py``. On its own, from the repo root:
     uv run python demo/export_demo_data.py --out demo/.cache/demo_export.json
 
 The JSON holds the eleven models, every calibration row (features, quality, cost) and a
-random slice of stream rows (prompt text, task family, features, quality, cost).
+random slice of stream rows (task family, features, quality, cost, and the prompt's
+first and last 700 characters, so the page can show the query of a few-shot prompt).
 It follows the study's pipeline:
 
 * MT-Bench is dropped, and so is any row with a missing score or cost;
@@ -30,7 +31,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-VERSION = "demo-export-v2"
+VERSION = "demo-export-v3"
 ROOT = Path(__file__).resolve().parent.parent
 
 MODELS = [
@@ -210,6 +211,22 @@ def run_export(pkl: Path, out: Path, stream_rows: int = 3000, seed: int = 0) -> 
             "numpy": np.__version__,
         },
     }
+
+    def stream_row(k: int, i: int) -> dict:
+        row = {
+            "id": ids[i],
+            "eval": eval_names[i],
+            "family": str(family[i]),
+            "text": prompts[i][:TEXT_CHARS],
+            "x": [round(float(v), 4) for v in x_str[k]],
+            "q": [round(float(v), 4) for v in quality[i]],
+            "c": [_sig(v) for v in cost[i]],
+        }
+        if len(prompts[i]) > TEXT_CHARS:
+            # few-shot prompts (GSM8K) put the query last, after worked examples
+            row["tail"] = prompts[i][-TEXT_CHARS:]
+        return row
+
     export = {
         "meta": meta,
         "models": MODELS,
@@ -218,18 +235,7 @@ def run_export(pkl: Path, out: Path, stream_rows: int = 3000, seed: int = 0) -> 
             "q": [[round(float(v), 4) for v in row] for row in quality[cal]],
             "c": [[_sig(v) for v in row] for row in cost[cal]],
         },
-        "stream": [
-            {
-                "id": ids[i],
-                "eval": eval_names[i],
-                "family": str(family[i]),
-                "text": prompts[i][:TEXT_CHARS],
-                "x": [round(float(v), 4) for v in x_str[k]],
-                "q": [round(float(v), 4) for v in quality[i]],
-                "c": [_sig(v) for v in cost[i]],
-            }
-            for k, i in enumerate(pick)
-        ],
+        "stream": [stream_row(k, i) for k, i in enumerate(pick)],
     }
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)

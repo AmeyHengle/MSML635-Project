@@ -12,7 +12,8 @@ Steps:
 2. payload  fit the frozen supervised router (scikit-learn ridge on every
             calibration reward), the calibration second moments used by the
             average-model prior, and each model's mean price; pick the replayed
-            stream rows (English prompts only).
+            stream rows (English prompts only) and the text shown for each: the
+            question itself, without boilerplate or worked examples.
 3. page     embed the payload and demo/sim.js into demo/template.html, giving
             docs/index.html: one self-contained file, offline or on GitHub Pages.
 
@@ -26,6 +27,7 @@ import importlib.util
 import json
 import re
 import unicodedata
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -54,7 +56,7 @@ FAMILY_LABEL = {
     "MBPP": "MBPP · code",
     "Winogrande": "Winogrande · commonsense",
     "ARC": "ARC · science",
-    "Other": "Other",
+    "Other": "Other · mixed tasks",
 }
 BOILERPLATE = [
     (
@@ -82,6 +84,86 @@ def _load_export_module():
     return module
 
 
+WIKI_TAG = re.compile(r"\s*\[(header|title|step|substeps|sub-steps)\]\s*")
+
+
+def strip_wikihow(text: str) -> str:
+    """HellaSwag's WikiHow prompts, "[header] How to X [title] Do Y. [step] ...",
+    as prose: "How to X: Do Y. ..."."""
+    bits = WIKI_TAG.split(text)
+    if len(bits) == 1:
+        return text
+    out, last = bits[0].strip(), None
+    for tag, seg in zip(bits[1::2], bits[2::2], strict=True):
+        seg = seg.strip()
+        if not seg:
+            continue
+        if not out:
+            out = seg
+        elif (
+            last == "header"
+            and tag == "title"
+            and not out.endswith((".", "!", "?", ":"))
+        ):
+            out = f"{out}: {seg}"
+        else:
+            out = f"{out} {seg}"
+        last = tag
+    return re.sub(r"\s+([:;,.!?])", r"\1", out)
+
+
+# GSM8K prompts open with an instruction and worked examples ("Question: ...
+# Answer: ... The answer is 6."); the query itself comes last.
+ANSWER_END = re.compile(r"[Tt]he answer is [^\n.]*\.|####\s*[-$\d.,]+")
+ANSWER_CUE = re.compile(r"\s*Answer:\s*(Let's think step by step\.?)?\s*$", re.I)
+
+
+def is_few_shot(head: str) -> bool:
+    """A worked example ("Question: ... Answer: ...") in the prompt's opening."""
+    q = head.find("Question:")
+    return q >= 0 and head.find("Answer:", q) > 0
+
+
+def final_query(prompt: str) -> str | None:
+    """The question at the end of a few-shot prompt, or None if none is found."""
+    text = ANSWER_CUE.sub("", prompt.strip())
+    cut = text.rfind("Question:")
+    if cut < 0:
+        return None
+    query = text[cut + len("Question:") :]
+    if "Answer:" in query:
+        # the last "Question:" was a worked example: the query follows its answer
+        worked = query[query.rfind("Answer:") :]
+        ends = list(ANSWER_END.finditer(worked))
+        if not ends:
+            return None
+        query = worked[ends[-1].end() :]
+    query = re.sub(r"^(Question|Problem|Q)\s*:\s*", "", query.strip())
+    return query if len(query) >= 20 else None
+
+
+def shown_sources(stream: list[dict]) -> list[str]:
+    """Per stream row, the text to show before cleaning: the prompt's opening, or
+    the query at the end of a few-shot prompt."""
+    queries = [
+        final_query(r.get("tail") or r["text"]) if is_few_shot(r["text"]) else None
+        for r in stream
+    ]
+    # a "query" that several rows share is a worked example: show the opening
+    repeats = Counter(q for q in queries if q)
+    sources, missed = [], 0
+    for r, q in zip(stream, queries, strict=True):
+        if q and repeats[q] < 5:
+            sources.append(q)
+            continue
+        sources.append(r["text"])
+        if is_few_shot(r["text"]):
+            missed += 1
+    if missed:
+        print(f"note: {missed} few-shot prompts show their opening (no query found)")
+    return sources
+
+
 def latin_share(text: str) -> float:
     letters = [ch for ch in text if ch.isalpha()]
     if not letters:
@@ -93,7 +175,7 @@ def latin_share(text: str) -> float:
 
 def display_text(raw: str, limit: int = 300) -> str:
     """The question itself: drop boilerplate, keep the options on one line."""
-    text = raw.replace("\r", "").strip()
+    text = strip_wikihow(raw.replace("\r", "").strip())
     for pat in BOILERPLATE:
         text = re.sub(pat, "", text.strip(), flags=re.IGNORECASE | re.DOTALL)
     text = text.strip()
@@ -128,10 +210,11 @@ def build_payload(export: dict, rows: int, config: dict) -> dict:
     exx = (xb.T @ xb) / len(xb)
 
     picked = []
-    for r in export["stream"]:
-        if latin_share(r["text"]) < 0.9 or BLOCK.search(r["text"]):
+    sources = shown_sources(export["stream"])
+    for r, source in zip(export["stream"], sources, strict=True):
+        if any(latin_share(t) < 0.9 or BLOCK.search(t) for t in (r["text"], source)):
             continue
-        text = display_text(r["text"])
+        text = display_text(source)
         if len(text) < 12:
             continue
         picked.append(
@@ -193,13 +276,13 @@ def main() -> int:
     )
     ap.add_argument("--rows", type=int, default=1200, help="queries to replay")
     ap.add_argument(
-        "--gamma", type=float, default=0.995, help="discounted LinUCB's forgetting"
+        "--gamma", type=float, default=0.997, help="discounted LinUCB's forgetting"
     )
     ap.add_argument(
         "--strength", type=float, default=20.0, help="average-model prior strength"
     )
     ap.add_argument(
-        "--flip", type=float, default=0.5, help="S4: share of answers that fail"
+        "--flip", type=float, default=0.8, help="S4: share of right answers that fail"
     )
     ap.add_argument(
         "--target", default="auto", help="S4 model (auto: frozen router's favourite)"
@@ -207,12 +290,26 @@ def main() -> int:
     ap.add_argument(
         "--newcomer", default="Yi 34B", help="S1 model that joins mid-stream"
     )
+    ap.add_argument(
+        "--order",
+        type=int,
+        default=12,
+        help="replay order seed (0: the export's order; 12: the most typical of 41 "
+        "orders on the study's data, see demo/pick_order.js)",
+    )
     args = ap.parse_args()
 
     export_path = Path(args.export)
-    if args.refresh or not export_path.exists():
-        _load_export_module().run_export(Path(args.pkl), export_path)
-    export = json.loads(export_path.read_text(encoding="utf-8"))
+    exporter = _load_export_module()
+    export = None
+    if export_path.exists() and not args.refresh:
+        export = json.loads(export_path.read_text(encoding="utf-8"))
+        if export["meta"].get("version") != exporter.VERSION:
+            print("the cached export is from an older export script; redoing it")
+            export = None
+    if export is None:
+        exporter.run_export(Path(args.pkl), export_path)
+        export = json.loads(export_path.read_text(encoding="utf-8"))
 
     names = [PRETTY.get(m, m) for m in export["models"]]
 
@@ -229,6 +326,7 @@ def main() -> int:
         "flip": args.flip,
         "target": "auto" if args.target == "auto" else index_of(args.target),
         "newcomer": index_of(args.newcomer),
+        "order": args.order,
     }
     payload = build_payload(export, args.rows, config)
     out = Path(args.out)
@@ -242,6 +340,11 @@ def main() -> int:
     for r in payload["rows"]:
         fam[r["fam"]] = fam.get(r["fam"], 0) + 1
     print(f"replaying {len(payload['rows'])} queries {fam}")
+    shown: dict[str, int] = {}
+    for r in payload["rows"]:
+        if shown.get(r["fam"], 0) < 2:
+            shown[r["fam"]] = shown.get(r["fam"], 0) + 1
+            print(f"  {r['fam']:<10} {r['text'][:96]}")
     size = out.stat().st_size / 1e6
     print(f"wrote {out} ({size:.2f} MB). Open it in a browser to check.")
     return 0
