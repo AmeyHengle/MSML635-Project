@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Live Router · RouterBench, replayed</title>
+<style>
+:root {
+  --ink: #0A0D12; --ink-2: #0E1219; --rule: #1E242E; --rule-2: #2A313D;
+  --text: #ECE6D6; --text-2: #ADA99E; --text-3: #6C717D; --text-4: #3B414C;
+  --frozen: #AEB7C8; --linucb: #66C2FF; --dlinucb: #F2B43C; --zero: #66C2FF; --prior: #FF8BAE;
+  --shift: #FF5E3C; --gold: #D9A62E; --gold-dim: #9C7A2A;
+  --serif: "Times New Roman", Times, "Liberation Serif", "Nimbus Roman", serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; }
+body, button { font-family: var(--serif); color: var(--text); }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+button:focus-visible { outline: 1px solid var(--text-2); outline-offset: 4px; }
+.num { font-variant-numeric: tabular-nums lining-nums; }
+.label { font-size: 14px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-2); }
+.it { font-style: italic; }
+
+#viewport { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+#stage { position: relative; flex: none; width: 1920px; height: 1080px; overflow: hidden;
+  background: radial-gradient(1300px 760px at 50% 38%, #111720 0%, var(--ink) 72%); }
+#stage::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(rgba(236, 230, 214, 0.045) 1px, transparent 1.3px); background-size: 28px 28px; }
+.abs { position: absolute; }
+
+/* ---------------------------------------------------------------- masthead */
+#brand { left: 64px; top: 26px; display: flex; align-items: center; gap: 18px; }
+#ring { width: 50px; height: 50px; transition: transform 160ms ease-out; }
+#ring.pulse { transform: scale(1.09); }
+#brand h1 { margin: 0; font-weight: 400; font-size: 27px; letter-spacing: 0.24em; line-height: 1; }
+#brand .sub { margin-top: 9px; font-size: 18px; font-style: italic; color: var(--text-2); letter-spacing: 0.01em; }
+#scenes { left: 0; right: 0; top: 34px; display: flex; justify-content: center; gap: 44px; pointer-events: none; }
+#scenes button { pointer-events: auto; font-size: 21px; color: var(--text-3); padding-bottom: 7px; border-bottom: 1px solid transparent; transition: color 160ms; }
+#scenes button .rn { font-size: 15px; letter-spacing: 0.14em; margin-right: 8px; }
+#scenes button:hover { color: var(--text-2); }
+#scenes button.on { color: var(--text); border-bottom-color: var(--gold); }
+#counter { right: 330px; top: 20px; text-align: right; }
+#counter .label { display: block; margin-bottom: 4px; }
+#counter .big { font-size: 46px; line-height: 1; letter-spacing: 0.02em; }
+#counter .of { font-size: 20px; color: var(--text-3); margin-left: 6px; }
+#transport { right: 64px; top: 22px; display: flex; align-items: center; gap: 16px; }
+#transport .ic { width: 36px; height: 36px; display: grid; place-items: center; color: var(--text-2); }
+#transport .ic:hover { color: var(--text); }
+#play { width: 56px !important; height: 56px !important; border: 1px solid var(--text-2); border-radius: 50%; color: var(--text) !important; }
+#speeds { right: 64px; top: 86px; display: flex; gap: 14px; font-size: 15px; color: var(--text-3); align-items: baseline; }
+#speeds button { font-size: 15px; color: var(--text-3); }
+#speeds button.on { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---------------------------------------------------------------- scrubber + caption */
+#scrub { left: 64px; right: 64px; top: 116px; height: 22px; cursor: pointer; }
+#scrub .track { position: absolute; left: 0; right: 0; top: 10px; height: 1px; background: var(--rule-2); }
+#scrub .fill { position: absolute; left: 0; top: 9px; height: 3px; background: var(--text-2); width: 0; }
+#scrub .knob { position: absolute; top: 5px; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%; background: var(--text); }
+#scrub .t0 { position: absolute; top: 3px; width: 2px; height: 15px; margin-left: -1px; background: var(--shift); }
+#scrub .t0lbl { position: absolute; top: -15px; transform: translateX(-50%); font-size: 14px; font-style: italic; color: var(--shift); white-space: nowrap; }
+#caption { left: 160px; right: 160px; top: 146px; height: 40px; text-align: center; font-size: 25px; font-style: italic; color: var(--text); transition: opacity 220ms; }
+#caption .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--shift); margin-right: 12px; vertical-align: 3px; }
+
+/* ---------------------------------------------------------------- panels */
+.panelhead { display: flex; align-items: baseline; justify-content: space-between; height: 28px; border-bottom: 1px solid var(--rule-2); }
+#now { left: 64px; top: 204px; width: 650px; height: 376px; }
+#fam { font-size: 15px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+#prompt { margin-top: 16px; height: 160px; font-size: 25px; line-height: 1.27; font-style: italic; color: var(--text);
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow-wrap: anywhere; transition: opacity 180ms; }
+#decisions { margin-top: 14px; border-top: 1px solid var(--rule); padding-top: 10px; }
+.dec { display: grid; grid-template-columns: 16px 232px 28px 1fr 74px 64px; align-items: baseline; height: 34px; font-size: 20px; }
+.dec .sw { width: 10px; height: 10px; align-self: center; }
+.dec .pol { white-space: nowrap; }
+.dec .arrow { color: var(--text-3); }
+.dec .mdl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dec .rv { text-align: right; }
+.dec .ok { text-align: right; font-size: 15px; font-style: italic; color: var(--text-3); }
+.dec.oracle { color: var(--text-3); }
+.dec.oracle .sw { border: 1px dashed var(--text-3); width: 10px; height: 10px; }
+.dec.flash .rv { animation: flash 420ms ease-out; }
+@keyframes flash { from { color: #fff; text-shadow: 0 0 12px rgba(255,255,255,0.7); } to { text-shadow: none; } }
+
+#chartbox { left: 772px; top: 204px; width: 1084px; height: 376px; }
+#chartbox .sub { font-size: 16px; font-style: italic; color: var(--text-3); }
+#chart { position: absolute; left: 0; top: 40px; width: 1084px; height: 336px; overflow: visible; }
+#chart text { font-family: var(--serif); }
+
+/* ---------------------------------------------------------------- table */
+#table { left: 64px; top: 606px; width: 1792px; height: 428px; }
+#thead { position: relative; height: 52px; border-bottom: 1px solid var(--rule-2); }
+#thead .label { position: absolute; top: 2px; font-size: 13px; }
+#thead .pol { position: absolute; top: 24px; font-size: 19px; white-space: nowrap; }
+#thead .pol .note { font-size: 15px; font-style: italic; color: var(--text-3); margin-left: 10px; }
+.row { position: relative; height: 33.6px; border-bottom: 1px solid rgba(30, 36, 46, 0.7); }
+.row > * { position: absolute; top: 0; height: 33.6px; display: flex; align-items: center; }
+.row .name { left: 0; width: 300px; font-size: 21px; white-space: nowrap; gap: 12px; }
+.row .tag { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; padding-top: 2px; }
+.row .tag.broke { color: var(--shift); }
+.row .tag.newc { color: var(--prior); }
+.row .tag.soon { color: var(--text-3); }
+.row .price { left: 300px; width: 112px; justify-content: flex-end; font-size: 17px; color: var(--text-3); }
+.row .cell { left: 448px; width: 270px; gap: 12px; font-size: 20px; }
+.row .sq { width: 14px; height: 14px; border: 1px solid var(--text-4); flex: none; }
+.row .val { width: 62px; text-align: right; color: var(--text); }
+.row .val.dim { color: var(--text-3); }
+.row .pickers { display: flex; gap: 5px; }
+.row .pickers i { width: 7px; height: 7px; border-radius: 50%; display: block; }
+.row .best { font-size: 13px; font-style: italic; color: var(--text-2); }
+.row.unavail .name, .row.unavail .price { color: var(--text-4); }
+.row.broken::before { content: ""; position: absolute; left: -16px; top: 6px; bottom: 6px; width: 3px; background: var(--shift); }
+.row.joined::before { content: ""; position: absolute; left: -16px; top: 6px; bottom: 6px; width: 3px; background: var(--prior); }
+.tc { gap: 0; }
+.tc .track { position: relative; height: 1px; background: var(--rule-2); }
+.tc .bar { position: absolute; left: 0; top: -6px; height: 13px; width: 0; transition: width 140ms linear; }
+.tc .pct { font-size: 16px; color: var(--text-2); text-align: right; width: 54px; }
+.tc .pk { position: absolute; left: -16px; width: 8px; height: 8px; border-radius: 50%; top: -4px; opacity: 0; box-shadow: 0 0 8px currentColor; }
+.tc .pk.on { opacity: 1; }
+.tc .pk.pulse { animation: pk 380ms ease-out; }
+@keyframes pk { from { transform: scale(2.2); } to { transform: scale(1); } }
+
+#foot { left: 64px; right: 64px; top: 1046px; white-space: nowrap; display: flex; justify-content: space-between; gap: 40px; font-size: 14.5px; color: var(--text-3); }
+#foot .keys { white-space: nowrap; color: var(--text-3); }
+#foot b { font-weight: 400; color: var(--text-2); }
+
+#busy { left: 0; right: 0; top: 0; bottom: 0; display: none; align-items: center; justify-content: center; font-size: 26px; font-style: italic; color: var(--text-2); background: rgba(10, 13, 18, 0.72); z-index: 5; }
+#busy.on { display: flex; }
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+
+  <div id="brand" class="abs">
+    <svg id="ring" viewBox="0 0 50 50" aria-hidden="true">
+      <circle cx="25" cy="25" r="22" fill="none" stroke="#D9A62E" stroke-width="2.2"/>
+      <circle cx="25" cy="25" r="17" fill="#15140F" stroke="#5C4A1E" stroke-width="0.8"/>
+      <text x="25" y="31.5" text-anchor="middle" font-size="20" font-style="italic" fill="#D9A62E" font-family="Times New Roman, Times, Liberation Serif, serif">π</text>
+    </svg>
+    <div><h1>THE LIVE ROUTER</h1><div class="sub">RouterBench, replayed one query at a time</div></div>
+  </div>
+
+  <nav id="scenes" class="abs" aria-label="Scenes">
+    <button data-scene="learn"><span class="rn">I</span>Learning</button>
+    <button data-scene="break"><span class="rn">II</span>A model breaks</button>
+    <button data-scene="join"><span class="rn">III</span>A model joins</button>
+  </nav>
+
+  <div id="counter" class="abs"><span class="label">Query</span><span class="big num" id="tnum">0</span><span class="of num" id="tof">/ 0</span></div>
+
+  <div id="transport" class="abs">
+    <button class="ic" id="restart" aria-label="Restart" title="Restart (Home)"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 4v5h5"/><path d="M4.5 9a7 7 0 1 1 1.6 6.4"/></svg></button>
+    <button class="ic" id="back" aria-label="Step back" title="Step back (←)"><svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor"><path d="M15 5 7 11l8 6z"/><rect x="5" y="5" width="1.6" height="12"/></svg></button>
+    <button class="ic" id="play" aria-label="Play or pause" title="Play / pause (Space)"><svg id="playicon" width="22" height="22" viewBox="0 0 22 22" fill="currentColor"><path d="M7 4.5v13l11-6.5z"/></svg></button>
+    <button class="ic" id="fwd" aria-label="Step forward" title="Step forward (→)"><svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor"><path d="M7 5l8 6-8 6z"/><rect x="15.4" y="5" width="1.6" height="12"/></svg></button>
+  </div>
+  <div id="speeds" class="abs"><span>queries per second</span></div>
+
+  <div id="scrub" class="abs" aria-label="Timeline"><div class="track"></div><div class="fill"></div><div class="t0"></div><div class="t0lbl">t₀</div><div class="knob"></div></div>
+  <div id="caption" class="abs"></div>
+
+  <section id="now" class="abs">
+    <div class="panelhead"><span class="label">Now routing</span><span id="fam"></span></div>
+    <div id="prompt"></div>
+    <div id="decisions"></div>
+  </section>
+
+  <section id="chartbox" class="abs">
+    <div class="panelhead"><span class="label">Cumulative regret</span><span class="sub">against the best model in hindsight · lower is better</span></div>
+    <svg id="chart" viewBox="0 0 1084 336"></svg>
+  </section>
+
+  <section id="table" class="abs">
+    <div id="thead"></div>
+    <div id="tbody"></div>
+  </section>
+
+  <div id="foot" class="abs"><span id="method"></span><span class="keys"><b>Space</b> play · <b>← →</b> step · <b>T</b> jump to t₀ · <b>R</b> show hidden rewards · <b>1 2 3</b> scenes · <b>F</b> full screen</span></div>
+  <div id="busy" class="abs">Replaying the stream…</div>
+</div></div>
+
+<script id="payload" type="application/json">/*__PAYLOAD__*/</script>
+<script>/*__SIM__*/</script>
+<script>
+(function () {
+  'use strict';
+  const payload = JSON.parse(document.getElementById('payload').textContent);
+  const Sim = window.RouterSim;
+  const M = payload.models, K = M.length;
+  const ORDER = M.map((_, i) => i).sort((a, b) => M[a].cost - M[b].cost);   // cheapest first
+  const COLORS = { frozen: '#AEB7C8', linucb: '#66C2FF', dlinucb: '#F2B43C', zero: '#66C2FF', prior: '#FF8BAE' };
+  const SHORT = { frozen: 'Frozen', linucb: 'LinUCB', dlinucb: 'Discounted', zero: 'Zero prior', prior: 'Average prior' };
+  const SPEEDS = [2, 8, 24, 80];
+  const W = 100;                      // traffic window
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const minus = '−';
+  const fmtR = (v) => (v >= 0 ? '+' : minus) + Math.abs(v).toFixed(2);
+  const fmtInt = (v) => Math.round(v).toLocaleString('en-US');
+  const fmtPrice = (v) => '$' + v.toFixed(Math.max(0, -Math.floor(Math.log10(v))) + 1);
+  const name = (a) => M[a].name;
+
+  let scene = 'break', res = null, t = 0, playing = false, speed = 1, reveal = false, pauseAtShift = true;
+  const cache = {};
+  let lastCaption = '';
+
+  // ------------------------------------------------------------------ stage scaling
+  function fit() {
+    const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    $('#stage').style.transform = `scale(${s})`;
+  }
+  window.addEventListener('resize', fit); fit();
+
+  // ------------------------------------------------------------------ speeds
+  SPEEDS.forEach((v, i) => {
+    const b = el('button', '', String(v)); b.className = 'num'; b.onclick = () => { speed = i; paintSpeeds(); };
+    $('#speeds').appendChild(b);
+  });
+  function paintSpeeds() { [...$('#speeds').querySelectorAll('button')].forEach((b, i) => b.classList.toggle('on', i === speed)); }
+
+  // ------------------------------------------------------------------ method line
+  const cfg0 = Sim.defaults(payload);
+  $('#method').textContent = `Real RouterBench rows · reward = quality − ${payload.lambda} × cost ÷ $${payload.meta.cost_scale.toFixed(4)} · ` +
+    `LinUCB α ${cfg0.alpha} · discounted γ ${cfg0.gamma} · char TF-IDF → SVD 32, fit on calibration · ${payload.rows.length.toLocaleString('en-US')} stream queries`;
+
+  // ------------------------------------------------------------------ scene setup
+  function load(next, keepT) {
+    scene = next;
+    [...document.querySelectorAll('#scenes button')].forEach((b) => b.classList.toggle('on', b.dataset.scene === scene));
+    const go = () => {
+      res = cache[scene] || (cache[scene] = Sim.run(payload, scene));
+      buildTable(); buildChart();
+      t = keepT ? Math.min(t, res.N) : 0;
+      $('#tof').textContent = '/ ' + res.N.toLocaleString('en-US');
+      const pct = (res.t0 / res.N) * 100;
+      $('#scrub .t0').style.left = pct + '%'; $('#scrub .t0lbl').style.left = pct + '%';
+      $('#scrub .t0').style.display = $('#scrub .t0lbl').style.display = scene === 'learn' ? 'none' : 'block';
+      $('#busy').classList.remove('on');
+      render(false);
+    };
+    if (cache[scene]) go(); else { $('#busy').classList.add('on'); setTimeout(go, 30); }
+  }
+
+  // ------------------------------------------------------------------ table
+  let rowEls = [];
+  function buildTable() {
+    const P = res.keys.length, x0 = 720, gap = 30, cw = (1792 - x0 - gap * (P - 1)) / P;
+    const th = $('#thead'); th.innerHTML = '';
+    const lab = (txt, left) => { const s = el('span', 'label', txt); s.style.left = left + 'px'; th.appendChild(s); };
+    lab('Model', 0); lab('Cost / query', 300); lab('This query · reward', 448);
+    const nt = (txt, left) => { const s = el('span', 'pol'); s.style.left = left + 'px'; s.style.fontSize = '15px'; s.style.fontStyle = 'italic'; s.style.color = '#6C717D'; s.textContent = txt; th.appendChild(s); };
+    nt('cheapest first', 0); nt('average', 340); nt('filled: seen by a router · empty: hidden', 448);
+    lab('Where each router sends traffic · share of the last ' + W + ' queries', x0);
+    res.keys.forEach((k, p) => {
+      const s = el('span', 'pol'); s.style.left = (x0 + p * (cw + gap)) + 'px'; s.style.color = COLORS[k];
+      s.textContent = res.info[p].name; const n = el('span', 'note', res.info[p].note); s.appendChild(n); th.appendChild(s);
+    });
+    const tb = $('#tbody'); tb.innerHTML = ''; rowEls = [];
+    ORDER.forEach((a) => {
+      const r = el('div', 'row');
+      const nm = el('div', 'name'); nm.appendChild(el('span', '', name(a))); const tag = el('span', 'tag'); nm.appendChild(tag); r.appendChild(nm);
+      const pr = el('div', 'price num', fmtPrice(M[a].cost)); r.appendChild(pr);
+      const cell = el('div', 'cell'); const sq = el('span', 'sq'); const val = el('span', 'val num'); const pk = el('span', 'pickers'); const best = el('span', 'best');
+      cell.append(sq, val, pk, best); r.appendChild(cell);
+      const tcs = res.keys.map((k, p) => {
+        const tc = el('div', 'tc'); tc.style.left = (x0 + p * (cw + gap)) + 'px'; tc.style.width = cw + 'px';
+        const track = el('div', 'track'); track.style.width = (cw - 64) + 'px';
+        const bar = el('div', 'bar'); bar.style.background = COLORS[k]; track.appendChild(bar);
+        const dot = el('i', 'pk'); dot.style.background = COLORS[k]; track.appendChild(dot);
+        const pct = el('span', 'pct num'); tc.append(track, pct); r.appendChild(tc);
+        return { bar, pct, dot, w: cw - 64 };
+      });
+      tb.appendChild(r);
+      rowEls[a] = { r, tag, sq, val, pk, best, tcs };
+    });
+  }
+
+  function paintTable(animate) {
+    const N = res.N, P = res.keys.length, cur = t - 1;
+    const shifted = t > res.t0;
+    for (let a = 0; a < K; a++) {
+      const R = rowEls[a];
+      const available = cur < 0 ? !(res.newcomer === a && res.t0 > 0) : res.avail[cur * K + a] === 1;
+      R.r.classList.toggle('unavail', !available);
+      R.r.classList.toggle('broken', res.target === a && shifted);
+      R.r.classList.toggle('joined', res.newcomer === a && shifted);
+      if (res.target === a) { R.tag.className = 'tag ' + (shifted ? 'broke' : 'soon'); R.tag.textContent = shifted ? 'degraded' : 'breaks mid-stream'; }
+      else if (res.newcomer === a) { R.tag.className = 'tag ' + (shifted ? 'newc' : 'soon'); R.tag.textContent = shifted ? 'new' : 'joins mid-stream'; }
+      else { R.tag.textContent = ''; }
+      // this query
+      R.pk.innerHTML = ''; R.best.textContent = '';
+      R.sq.style.background = 'transparent'; R.sq.style.borderColor = ''; R.sq.style.borderStyle = 'solid'; R.sq.style.boxShadow = 'none';
+      R.val.textContent = ''; R.val.className = 'val num';
+      if (cur >= 0) {
+        const pickers = [];
+        for (let p = 0; p < P; p++) if (res.picks[p * N + cur] === a) pickers.push(p);
+        const r = res.R[cur * K + a];
+        if (!available) { R.val.textContent = '—'; R.val.classList.add('dim'); R.sq.style.borderStyle = 'dashed'; }
+        else if (pickers.length) {
+          const c = COLORS[res.keys[pickers[0]]];
+          R.sq.style.background = c; R.sq.style.borderColor = c; R.sq.style.boxShadow = `0 0 10px ${c}88`;
+          R.val.textContent = fmtR(r);
+          pickers.forEach((p) => { const i = el('i'); i.style.background = COLORS[res.keys[p]]; R.pk.appendChild(i); });
+        } else if (reveal) {
+          const g = Math.round(60 + 120 * Math.max(0, Math.min(1, (r + 1) / 2)));
+          R.sq.style.background = `rgb(${g},${g - 4},${g - 12})`; R.sq.style.borderColor = 'transparent';
+          R.val.textContent = fmtR(r); R.val.classList.add('dim');
+        }
+        if (reveal && available && res.oracle[cur] === a) { R.sq.style.boxShadow = '0 0 0 2px #0A0D12, 0 0 0 3.5px #ECE6D6'; R.best.textContent = 'best in hindsight'; }
+      }
+      // traffic
+      for (let p = 0; p < P; p++) {
+        const s = Sim.share(res, p, t, a, W);
+        const T = R.tcs[p];
+        T.bar.style.transition = animate ? '' : 'none';
+        T.bar.style.width = (s * T.w).toFixed(1) + 'px';
+        T.pct.textContent = s >= 0.005 ? Math.round(s * 100) + '%' : '';
+        const on = cur >= 0 && res.picks[p * N + cur] === a;
+        T.dot.classList.toggle('on', on);
+        if (on && animate) { T.dot.classList.remove('pulse'); void T.dot.offsetWidth; T.dot.classList.add('pulse'); }
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ chart
+  const C = { x0: 64, x1: 914, y0: 18, y1: 296 };      // plot box inside the 1084 x 336 svg
+  let ch = null;
+  function nice(maxv) {
+    const raw = maxv / 5, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+    return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p;
+  }
+  function buildChart() {
+    const svg = $('#chart'), N = res.N, P = res.keys.length, ns = 'http://www.w3.org/2000/svg';
+    svg.innerHTML = '';
+    const mk = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
+    const defs = mk('defs', {});
+    const f = mk('filter', { id: 'glow', x: '-20%', y: '-20%', width: '140%', height: '140%' }, defs);
+    mk('feGaussianBlur', { stdDeviation: '3.2', result: 'b' }, f);
+    const mg = mk('feMerge', {}, f); mk('feMergeNode', { in: 'b' }, mg); mk('feMergeNode', { in: 'SourceGraphic' }, mg);
+    let ymax = 0; for (let p = 0; p < P; p++) ymax = Math.max(ymax, res.cumReg[p * (N + 1) + N]);
+    const step = nice(ymax * 1.06), top = Math.ceil((ymax * 1.06) / step) * step;
+    const X = (i) => C.x0 + (i / N) * (C.x1 - C.x0), Y = (v) => C.y1 - (v / top) * (C.y1 - C.y0);
+    for (let v = 0; v <= top + 1e-9; v += step) {
+      mk('line', { x1: C.x0, x2: C.x1, y1: Y(v), y2: Y(v), stroke: v === 0 ? '#3B414C' : '#1B2029', 'stroke-width': 1 });
+      const tx = mk('text', { x: C.x0 - 12, y: Y(v) + 5, 'text-anchor': 'end', 'font-size': 15, fill: '#6C717D' }); tx.textContent = fmtInt(v);
+    }
+    const xs = N >= 1000 ? 200 : 100;
+    for (let i = 0; i <= N; i += xs) {
+      const tx = mk('text', { x: X(i), y: C.y1 + 26, 'text-anchor': 'middle', 'font-size': 15, fill: '#6C717D' }); tx.textContent = fmtInt(i);
+    }
+    { const xl = mk('text', { x: C.x1 + 40, y: C.y1 + 26, 'text-anchor': 'start', 'font-size': 15, 'font-style': 'italic', fill: '#6C717D' }); xl.textContent = 'queries'; }
+    const shade = mk('rect', { x: X(res.t0), y: C.y0, width: C.x1 - X(res.t0), height: C.y1 - C.y0, fill: '#FF5E3C', opacity: 0 });
+    const t0line = mk('line', { x1: X(res.t0), x2: X(res.t0), y1: C.y0 - 4, y2: C.y1, stroke: '#FF5E3C', 'stroke-width': 1.4, 'stroke-dasharray': '5 5' });
+    const t0lbl = mk('text', { x: X(res.t0) + 10, y: C.y0 + 12, 'font-size': 16, 'font-style': 'italic', fill: '#FF5E3C' });
+    t0lbl.textContent = res.scene === 'break' ? `t₀ · ${name(res.target)} breaks` : res.scene === 'join' ? `t₀ · ${name(res.newcomer)} joins` : '';
+    if (res.scene === 'learn') { t0line.setAttribute('display', 'none'); t0lbl.setAttribute('display', 'none'); }
+    const head = mk('line', { x1: 0, x2: 0, y1: C.y0, y2: C.y1, stroke: '#ECE6D6', 'stroke-width': 1, opacity: 0.18 });
+    const pts = [], paths = [], dots = [], lbls = [];
+    for (let p = 0; p < P; p++) {
+      const arr = new Array(N + 1);
+      for (let i = 0; i <= N; i++) arr[i] = X(i).toFixed(1) + ',' + Y(res.cumReg[p * (N + 1) + i]).toFixed(1);
+      pts.push(arr);
+      const col = COLORS[res.keys[p]];
+      paths.push(mk('path', { d: '', fill: 'none', stroke: col, 'stroke-width': 2.6, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', filter: 'url(#glow)' }));
+      dots.push(mk('circle', { r: 4.5, fill: col, cx: -10, cy: -10 }));
+      const g = mk('g', {}); const a = mk('text', { 'font-size': 18, fill: col }, g); const b = mk('text', { 'font-size': 18, fill: '#ECE6D6', class: 'num' }, g);
+      lbls.push({ g, a, b });
+    }
+    ch = { X, Y, pts, paths, dots, lbls, shade, t0line, t0lbl, head };
+  }
+  function paintChart() {
+    const N = res.N, P = res.keys.length;
+    const shifted = t >= res.t0;
+    ch.t0line.setAttribute('opacity', shifted ? 1 : 0.35); ch.t0lbl.setAttribute('opacity', shifted ? 1 : 0.45);
+    ch.shade.setAttribute('opacity', shifted && res.scene !== 'learn' ? 0.035 : 0);
+    ch.head.setAttribute('x1', ch.X(t)); ch.head.setAttribute('x2', ch.X(t));
+    const ends = [];
+    for (let p = 0; p < P; p++) {
+      const arr = ch.pts[p];
+      ch.paths[p].setAttribute('d', t > 0 ? 'M' + arr.slice(0, t + 1).join('L') : '');
+      const v = res.cumReg[p * (N + 1) + t];
+      const x = ch.X(t), y = ch.Y(v);
+      ch.dots[p].setAttribute('cx', t > 0 ? x : -10); ch.dots[p].setAttribute('cy', t > 0 ? y : -10);
+      ends.push({ p, y, v });
+    }
+    // end labels in the right margin, pushed apart so they never collide
+    ends.sort((u, w) => u.y - w.y);
+    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 24) ends[i].y = ends[i - 1].y + 24;
+    const lx = C.x1 + 22;
+    ends.forEach((e) => {
+      const L = ch.lbls[e.p];
+      L.a.setAttribute('x', lx); L.a.setAttribute('y', e.y + 6); L.a.textContent = SHORT[res.keys[e.p]];
+      L.b.setAttribute('x', lx + 118); L.b.setAttribute('y', e.y + 6); L.b.textContent = t > 0 ? fmtInt(e.v) : '';
+      L.g.setAttribute('opacity', t > 0 ? 1 : 0.35);
+    });
+  }
+
+  // ------------------------------------------------------------------ now panel
+  let shownRow = -1;
+  function paintNow(animate) {
+    const N = res.N, P = res.keys.length, cur = t - 1, idx = Math.max(0, cur);
+    const row = payload.rows[idx];
+    if (shownRow !== idx) {
+      shownRow = idx;
+      const pr = $('#prompt');
+      if (animate) { pr.style.transition = 'none'; pr.style.opacity = 0.15; void pr.offsetWidth; pr.style.transition = ''; }
+      pr.textContent = '“' + row.text + '”';
+      pr.style.opacity = 1;
+      $('#fam').textContent = row.famLabel;
+    }
+    const box = $('#decisions'); box.innerHTML = '';
+    for (let p = 0; p < P; p++) {
+      const d = el('div', 'dec' + (animate ? ' flash' : ''));
+      const sw = el('span', 'sw'); sw.style.background = COLORS[res.keys[p]]; d.appendChild(sw);
+      const pol = el('span', 'pol', res.info[p].name); pol.style.color = COLORS[res.keys[p]]; d.appendChild(pol);
+      d.appendChild(el('span', 'arrow', '→'));
+      if (cur < 0) { d.appendChild(el('span', 'mdl it', 'waiting')); d.appendChild(el('span', 'rv')); d.appendChild(el('span', 'ok')); }
+      else {
+        const a = res.picks[p * N + cur];
+        d.appendChild(el('span', 'mdl', name(a)));
+        d.appendChild(el('span', 'rv num', fmtR(res.obsR[p * N + cur])));
+        d.appendChild(el('span', 'ok', res.obsQ[p * N + cur] >= 0.5 ? 'correct' : 'wrong'));
+      }
+      box.appendChild(d);
+    }
+    const o = el('div', 'dec oracle');
+    o.appendChild(el('span', 'sw')); o.appendChild(el('span', 'pol it', 'Best in hindsight')); o.appendChild(el('span', 'arrow', '→'));
+    if (cur < 0) { o.appendChild(el('span', 'mdl')); o.appendChild(el('span', 'rv')); o.appendChild(el('span', 'ok')); }
+    else { o.appendChild(el('span', 'mdl', name(res.oracle[cur]))); o.appendChild(el('span', 'rv num', fmtR(res.oracleR[cur]))); o.appendChild(el('span', 'ok', 'hidden')); }
+    box.appendChild(o);
+  }
+
+  // ------------------------------------------------------------------ captions (computed from the run, never canned numbers)
+  function caption() {
+    const N = res.N, t0 = res.t0;
+    const sh = (key, a, at, w) => { const p = res.keys.indexOf(key); return p < 0 ? 0 : Sim.share(res, p, at, a, w); };
+    const pct = (v) => Math.round(100 * v) + '%';
+    const rate = (key, from, to) => { const p = res.keys.indexOf(key); return (res.cumReg[p * (N + 1) + to] - res.cumReg[p * (N + 1) + from]) / Math.max(1, to - from); };
+    if (t === 0) return ['Real RouterBench queries arrive one at a time. Each router sees the reward of the model it picks, and nothing else.', false];
+    if (res.scene === 'join') {
+      const y = name(res.newcomer);
+      if (t < t0 && t < 120) return ['Both routers are the same LinUCB so far. They start out knowing nothing, so they explore.', false];
+      if (t < t0) return [`${y} is not in the pool yet. Both routers are still the same LinUCB.`, false];
+      if (t === t0) return [`Next query: ${y} joins the pool.`, true];
+      if (t < t0 + 40) return [`${y} has joined. The routers know its price, but not how good it is.`, true];
+      const w = Math.min(W, t - t0);
+      return [`Since ${y} joined: ${pct(sh('zero', res.newcomer, t, w))} of today's LinUCB traffic goes to it, against ${pct(sh('prior', res.newcomer, t, w))} when it starts as the average model.`, true];
+    }
+    if (res.scene === 'break' && t === t0) return [`Next query: ${name(res.target)} silently gets worse. Half of its correct answers will fail, and no router is told.`, true];
+    if (t < 120) return ['The bandits start out knowing nothing, so they explore. The frozen router was trained offline on all eleven labels.', false];
+    if (res.scene === 'learn' || t < t0) {
+      const a = res.scene === 'break' ? res.target : -1;
+      const rl = rate('linucb', Math.max(0, t - 200), t), rf = rate('frozen', Math.max(0, t - 200), t);
+      const close = rl <= rf * 1.15;
+      const base = close ? 'Learning from one outcome per query, LinUCB now loses about as little per query as the frozen router.'
+        : 'LinUCB is still catching up with the frozen router, which saw every label.';
+      if (res.scene === 'break' && t > t0 - 200) return [`${base} ${name(a)} carries ${pct(sh('linucb', a, t, W))} of LinUCB's traffic.`, false];
+      return [base, false];
+    }
+    // break, after t0
+    const a = res.target, A = name(a);
+    if (t < t0 + 50) return [`${A} has silently got worse: half of its correct answers now fail. No router was told.`, true];
+    const pre = (k) => sh(k, a, t0, W), now = (k) => sh(k, a, t, Math.min(W, t - t0));
+    const parts = [];
+    if (pre('dlinucb') >= 0.1 && now('dlinucb') <= 0.5 * pre('dlinucb')) parts.push(`Discounted LinUCB has moved traffic off ${A} (${pct(pre('dlinucb'))} → ${pct(now('dlinucb'))})`);
+    if (pre('linucb') >= 0.1) parts.push(now('linucb') >= 0.6 * pre('linucb') ? `plain LinUCB still trusts its long memory (${pct(now('linucb'))})` : `plain LinUCB moves later (${pct(pre('linucb'))} → ${pct(now('linucb'))})`);
+    if (pre('frozen') >= 0.05) parts.push('the frozen router never updates');
+    if (!parts.length) return [`${A} keeps failing. Watch whose regret line bends upward.`, true];
+    const s = parts.join('; ');
+    return [s.charAt(0).toUpperCase() + s.slice(1) + '.', true];
+  }
+
+  // ------------------------------------------------------------------ render
+  function render(animate) {
+    $('#tnum').textContent = t.toLocaleString('en-US');
+    const pct = (t / res.N) * 100;
+    $('#scrub .fill').style.width = pct + '%'; $('#scrub .knob').style.left = pct + '%';
+    paintNow(animate); paintChart(); paintTable(animate);
+    const [txt, alert] = caption();
+    const key = txt + alert;
+    if (key !== lastCaption) {
+      lastCaption = key; const c = $('#caption');
+      c.innerHTML = ''; if (alert) c.appendChild(el('span', 'dot')); c.appendChild(document.createTextNode(txt));
+    }
+    if (animate) { const r = $('#ring'); r.classList.add('pulse'); setTimeout(() => r.classList.remove('pulse'), 150); }
+    $('#playicon').innerHTML = playing ? '<rect x="6" y="5" width="3.4" height="12"/><rect x="12.6" y="5" width="3.4" height="12"/>' : '<path d="M7 4.5v13l11-6.5z"/>';
+  }
+
+  // ------------------------------------------------------------------ playback
+  let last = performance.now(), acc = 0;
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (playing && res) {
+      acc += dt * SPEEDS[speed];
+      let steps = Math.floor(acc);
+      if (steps > 0) {
+        acc -= steps;
+        let target = Math.min(res.N, t + steps);
+        if (pauseAtShift && res.scene !== 'learn' && t < res.t0 && target >= res.t0) { target = res.t0; playing = false; acc = 0; }
+        t = target;
+        if (t >= res.N) playing = false;
+        render(steps === 1 && SPEEDS[speed] <= 8);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  const seek = (v) => { t = Math.max(0, Math.min(res.N, v)); render(false); };
+  const toggle = () => { if (t >= res.N) t = 0; playing = !playing; acc = 0; render(false); };
+
+  $('#play').onclick = toggle;
+  $('#restart').onclick = () => { playing = false; seek(0); };
+  $('#back').onclick = () => { playing = false; seek(t - 1); };
+  $('#fwd').onclick = () => { playing = false; t = Math.min(res.N, t + 1); render(true); };
+  document.querySelectorAll('#scenes button').forEach((b) => (b.onclick = () => { playing = false; load(b.dataset.scene); }));
+  const scrub = $('#scrub');
+  const scrubTo = (ev) => { const r = scrub.getBoundingClientRect(); seek(Math.round(((ev.clientX - r.left) / r.width) * res.N)); };
+  let dragging = false;
+  scrub.addEventListener('pointerdown', (e) => { dragging = true; playing = false; scrub.setPointerCapture(e.pointerId); scrubTo(e); });
+  scrub.addEventListener('pointermove', (e) => { if (dragging) scrubTo(e); });
+  scrub.addEventListener('pointerup', () => { dragging = false; });
+  window.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    if (k === ' ') { e.preventDefault(); toggle(); }
+    else if (k === 'ArrowRight') { playing = false; t = Math.min(res.N, t + (e.shiftKey ? 10 : 1)); render(!e.shiftKey); }
+    else if (k === 'ArrowLeft') { playing = false; seek(t - (e.shiftKey ? 10 : 1)); }
+    else if (k === 'Home') { playing = false; seek(0); }
+    else if (k === 'End') { playing = false; seek(res.N); }
+    else if (k === 't' || k === 'T') { playing = false; seek(res.scene === 'learn' ? Math.floor(res.N / 2) : res.t0); }
+    else if (k === 'r' || k === 'R') { reveal = !reveal; render(false); }
+    else if (k === '1') { playing = false; load('learn'); }
+    else if (k === '2') { playing = false; load('break'); }
+    else if (k === '3') { playing = false; load('join'); }
+    else if (k === 'p' || k === 'P') { pauseAtShift = !pauseAtShift; }
+    else if (k === '+' || k === '=') { speed = Math.min(SPEEDS.length - 1, speed + 1); paintSpeeds(); }
+    else if (k === '-' || k === '_') { speed = Math.max(0, speed - 1); paintSpeeds(); }
+    else if (k === 'f' || k === 'F') { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); }
+  });
+
+  // hook for automated screenshots
+  window.__demo = { show(s, at, rev) { playing = false; reveal = !!rev; if (s !== scene || !res) { scene = s; res = cache[s] || (cache[s] = Sim.run(payload, s)); buildTable(); buildChart(); [...document.querySelectorAll('#scenes button')].forEach((b) => b.classList.toggle('on', b.dataset.scene === s)); $('#tof').textContent = '/ ' + res.N.toLocaleString('en-US'); const pct = (res.t0 / res.N) * 100; $('#scrub .t0').style.left = pct + '%'; $('#scrub .t0lbl').style.left = pct + '%'; $('#scrub .t0').style.display = $('#scrub .t0lbl').style.display = s === 'learn' ? 'none' : 'block'; } seek(at); return { t, N: res.N, t0: res.t0 }; } };
+
+  paintSpeeds();
+  load('break');
+})();
+</script>
+</body>
+</html>
