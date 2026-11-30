@@ -29,6 +29,6 @@
   "shocked_arm": 4,
   "s2_multiplier": 5.0,
   "s4_severity": 1.0,
-  "metrics": "heldout-ci,recovery-v2,apgr,select-latency,shift-calibration,baselines-v1",
-  "created_utc": "2026-10-30T19:49:47+00:00"
+  "metrics": "heldout-ci,recovery-v2,apgr,select-latency,shift-calibration,baselines-v1,per-round-discount",
+  "created_utc": "2026-11-30T16:02:39+00:00"
 }
