@@ -1,0 +1,83 @@
+# Public facts about the eleven RouterBench models, used as arm features by the
+# onboarding study (configs/onboarding.yaml). They describe what a team knows
+# about a model on release day, before it has served any traffic.
+#
+# params_b      parameter count in billions; null when the vendor has not
+#               disclosed it (every closed model here)
+# open_weights  weights are downloadable
+# code_tuned    instruction-tuned mainly for code
+# provider      the organisation that released the model
+# release       release month of this version, YYYY-MM (approximate)
+#
+# Price is not stored here. It is the model's mean normalised cost on the
+# calibration split, which stands in for the list price a router is told.
+# Benchmark scores are deliberately absent: RouterBench is built from those
+# benchmarks, so a score would leak the answers.
+
+models:
+  mistralai/mistral-7b-chat:
+    params_b: 7.3
+    open_weights: true
+    code_tuned: false
+    provider: mistral
+    release: 2023-09
+  WizardLM/WizardLM-13B-V1.2:
+    params_b: 13
+    open_weights: true
+    code_tuned: false
+    provider: wizardlm
+    release: 2023-07
+  mistralai/mixtral-8x7b-chat:
+    params_b: 46.7        # total; about 12.9B active per token
+    open_weights: true
+    code_tuned: false
+    provider: mistral
+    release: 2023-12
+  meta/code-llama-instruct-34b-chat:
+    params_b: 34
+    open_weights: true
+    code_tuned: true
+    provider: meta
+    release: 2023-08
+  zero-one-ai/Yi-34B-Chat:
+    params_b: 34
+    open_weights: true
+    code_tuned: false
+    provider: 01ai
+    release: 2023-11
+  meta/llama-2-70b-chat:
+    params_b: 70
+    open_weights: true
+    code_tuned: false
+    provider: meta
+    release: 2023-07
+  claude-instant-v1:
+    params_b: null
+    open_weights: false
+    code_tuned: false
+    provider: anthropic
+    release: 2023-03
+  gpt-3.5-turbo-1106:
+    params_b: null
+    open_weights: false
+    code_tuned: false
+    provider: openai
+    release: 2023-11
+  claude-v1:
+    params_b: null
+    open_weights: false
+    code_tuned: false
+    provider: anthropic
+    release: 2023-03
+  claude-v2:
+    params_b: null
+    open_weights: false
+    code_tuned: false
+    provider: anthropic
+    release: 2023-07
+  gpt-4-1106-preview:
+    params_b: null
+    open_weights: false
+    code_tuned: false
+    provider: openai
+    release: 2023-11

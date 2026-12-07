@@ -9,6 +9,15 @@ This repo provides a RouterBench-based stream simulator with scripted
 distribution shifts, bandit and supervised routers, and an off-policy
 evaluation study validated against simulator ground truth.
 
+## Running the whole study
+
+    uv run python experiments/run_final.py --source fixture         # 5k sample, ~20 min
+    uv run python experiments/run_final.py --source full --jobs 2   # full release
+
+One command runs tests, RQ1-RQ3, the onboarding study, tables, figures, and a
+coverage check that fails if any declared experiment is missing or stale. It
+resumes if interrupted.
+
 ## Setup
 
 Setup, the fixture run, and the full run are in
@@ -34,9 +43,10 @@ collaborator ever installs PyTorch.
       policies/     epsilon-greedy, LinUCB, LinTS, discounted LinUCB, PILOT-style
       baselines/    oracle, Zero Router, supervised ridge, cascade
       evaluation/   regret, frontier, recovery, OPE (IPS / SNIPS / DR)
+      onboarding/   priors, probes and strategies for a model that joins mid-stream
       logs/         decision logger with propensities
-    configs/        frozen YAML, one file per research question
-    experiments/    run_all.py, feature ablation, tables, figures
+    configs/        frozen YAML per research question, onboarding grid, model cards
+    experiments/    run_all.py, run_onboarding.py, feature ablation, tables, figures
     notebooks/      data_exploration.ipynb, the dataset figures and pool tables
     tests/          verification tests from the proposal
     Explainers/     how to run the study, and how each piece behaves
@@ -44,6 +54,17 @@ collaborator ever installs PyTorch.
     data/fixtures/  5,000-row subsample; the full pickle is downloaded, not committed
     results/full/   full-study CSVs and figures
     results/fixture/  fixture-run CSVs, including the feature-ablation table
+
+## Onboarding study
+
+How should a router bring a newly released model on board? Today's LinUCB
+almost never tries a model that joins mid-stream. `run_onboarding.py`
+compares priors (optimistic, pool average, model cards), probe queries, and
+forced pulls from one YAML grid. See
+[Explainers/onboarding.md](Explainers/onboarding.md).
+
+    uv run python experiments/run_onboarding.py --jobs 2
+    uv run python experiments/onboarding_report.py
 
 ## Data
 

@@ -23,6 +23,12 @@
     50.0
   ],
   "lambda_ref": 10.0,
+  "feature_backend": "tfidf",
   "feature_dim": 32,
-  "created_utc": "2026-10-27T00:49:04+00:00"
+  "feature_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "shocked_arm": 4,
+  "s2_multiplier": 5.0,
+  "s4_severity": 1.0,
+  "metrics": "heldout-ci,recovery-v2,apgr,select-latency,shift-calibration,baselines-v1,per-round-discount,all-bandits",
+  "created_utc": "2026-11-30T02:45:39+00:00"
 }

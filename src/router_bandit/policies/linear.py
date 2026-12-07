@@ -58,6 +58,23 @@ class _LinearBase:
     def _mean(self, context: np.ndarray, available: np.ndarray) -> np.ndarray:
         return self._theta[available] @ context
 
+    def set_arm_prior(self, arm: int, mean: np.ndarray, precision: np.ndarray) -> None:
+        """Replace one arm's belief with the Gaussian prior ``N(mean, precision^-1)``.
+
+        The arm then behaves as if it had already seen data whose Gram is
+        ``precision`` and whose ridge solution is ``mean``. Later updates add to
+        that state exactly as they add to the default ``ridge * I`` start, so a
+        zero mean with ``precision = ridge * I`` is the default arm. The pull
+        count is left alone: no reward was observed.
+        """
+        arm = int(arm)
+        if not 0 <= arm < self.n_arms:
+            raise ValueError(f"arm {arm} outside [0, {self.n_arms})")
+        mean, precision = _check_prior(mean, precision, self.dim)
+        self._A_inv[arm] = np.linalg.inv(precision)
+        self._b[arm] = precision @ mean
+        self._refresh_theta(arm)
+
     @property
     def theta(self) -> np.ndarray:
         """``(n_arms, dim)`` current point estimates."""
@@ -68,7 +85,45 @@ class _LinearBase:
         return self._counts
 
 
-class LinUCB(Policy):
+def _check_prior(
+    mean: np.ndarray, precision: np.ndarray, dim: int
+) -> tuple[np.ndarray, np.ndarray]:
+    """Validate a prior and return it as float arrays."""
+    mean = np.asarray(mean, dtype=np.float64)
+    precision = np.asarray(precision, dtype=np.float64)
+    if mean.shape != (dim,):
+        raise ValueError(f"prior mean must have shape ({dim},), got {mean.shape}")
+    if precision.shape != (dim, dim):
+        raise ValueError(f"prior precision must have shape ({dim}, {dim}), got {precision.shape}")
+    if not np.allclose(precision, precision.T, atol=1e-10):
+        raise ValueError("prior precision must be symmetric")
+    try:
+        np.linalg.cholesky(precision)
+    except np.linalg.LinAlgError as exc:
+        raise ValueError("prior precision must be positive definite") from exc
+    return mean, precision
+
+
+class _PriorMixin:
+    """``set_arm_prior`` and ``counts`` for policies built on ``_LinearBase``."""
+
+    _core: _LinearBase
+
+    def set_arm_prior(self, arm: int, mean: np.ndarray, precision: np.ndarray) -> None:
+        """See :meth:`_LinearBase.set_arm_prior`."""
+        self._core.set_arm_prior(arm, mean, precision)
+
+    @property
+    def counts(self) -> np.ndarray:
+        """``(n_arms,)`` pulls observed per arm."""
+        return self._core.counts
+
+    @property
+    def ridge(self) -> float:
+        return self._core.ridge
+
+
+class LinUCB(_PriorMixin, Policy):
     """Disjoint LinUCB (Li et al., 2010).
 
     Selects ``argmax_a  theta_a . x + alpha * sqrt(x' A_a^-1 x)``.
@@ -190,8 +245,19 @@ class DiscountedLinUCB(LinUCB):
 
         self._last_t = int(t)
 
+    def set_arm_prior(self, arm: int, mean: np.ndarray, precision: np.ndarray) -> None:
+        """Set the prior on the discounted Gram as well as the inverse.
 
-class LinTS(Policy):
+        The arm is aged only once it has a pull, so a prior on a model nobody
+        has tried yet keeps its weight until the first observation. From then
+        on it fades toward ``ridge * I`` like any other evidence.
+        """
+        super().set_arm_prior(arm, mean, precision)
+        if self.gamma < 1.0:
+            self._V[int(arm)] = np.asarray(precision, dtype=np.float64).copy()
+
+
+class LinTS(_PriorMixin, Policy):
     """Linear Thompson sampling (Agrawal & Goyal, 2013).
 
     Draws ``theta_a ~ N(theta_hat_a, v^2 A_a^-1)`` and acts greedily on the

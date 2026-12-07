@@ -12,6 +12,12 @@ Ties break toward the smaller dimension, then TF-IDF.
 
     uv run python experiments/ablate_features.py
     uv run python experiments/ablate_features.py --force
+    uv run python experiments/ablate_features.py --force --keep-config
+
+``--keep-config`` refreshes the ablation tables without touching the frozen
+study: configs and ``shift_calibration.json`` stay as they are. It reports
+whether the winner still matches ``configs/rq1.yaml`` and exits with code 3
+when it does not, so a pipeline can stop before mixing designs.
 
 The runner always uses the 5k fixture. It writes
 ``results/fixture/feature_ablation.csv``, a per-policy summary, the config
@@ -24,6 +30,7 @@ from __future__ import annotations
 import json
 import os
 import time
+from datetime import UTC, datetime
 
 os.environ["RB_SOURCE"] = "fixture"
 
@@ -304,7 +311,23 @@ def _write_calibration(backend: str, dim: int, score: float, t0: int, arm: int, 
     print(f"wrote {CALIBRATION}", flush=True)
 
 
-def run(force: bool = False) -> pd.Series:
+KEEP_CONFIG_MISMATCH = 3
+
+
+def record_refresh(score: float) -> None:
+    """Note a refreshed winning score beside the frozen selection record.
+
+    The selection score stays as it was when the configs were frozen; the
+    refresh is added next to it, so the record shows both.
+    """
+    recorded = json.loads(CALIBRATION.read_text(encoding="utf-8"))
+    recorded["refreshed_heldout_reward"] = float(score)
+    recorded["refreshed_utc"] = datetime.now(UTC).isoformat(timespec="seconds")
+    CALIBRATION.write_text(json.dumps(recorded, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print(f"recorded refreshed score {score:.6f} in {CALIBRATION.name}", flush=True)
+
+
+def run(force: bool = False, keep_config: bool = False) -> pd.Series:
     if common.SOURCE != "fixture":
         raise SystemExit("feature ablation is fixture-only")
     if SentenceTransformerBackend.DEFAULT_MODEL != FEATURE_MODEL:
@@ -336,6 +359,20 @@ def run(force: bool = False) -> pd.Series:
     score = float(winner["heldout_reward"])
     print(f"winner: {backend} d={dim} heldout_reward={score:.6f}", flush=True)
 
+    if keep_config:
+        frozen = (common.FEATURE_BACKEND, int(common.DIM))
+        if (backend, dim) == frozen:
+            print(f"frozen config kept: {frozen[0]} d={frozen[1]} is still the winner", flush=True)
+            record_refresh(score)
+            return winner
+        print(
+            f"WARNING: the refreshed ablation picks {backend} d={dim}, but the frozen "
+            f"study uses {frozen[0]} d={frozen[1]}. Configs were left unchanged. "
+            "Rerun without --keep-config to re-freeze, then rerun RQ1-RQ3.",
+            flush=True,
+        )
+        raise SystemExit(KEEP_CONFIG_MISMATCH)
+
     from run_all import calibrate_router_shocks
 
     setup = build_setup(seed=0, dim=dim, backend=backend)
@@ -358,11 +395,11 @@ def run(force: bool = False) -> pd.Series:
 def main() -> None:
     import sys
 
-    force = "--force" in sys.argv[1:]
-    unknown = [arg for arg in sys.argv[1:] if arg != "--force"]
+    args = sys.argv[1:]
+    unknown = [arg for arg in args if arg not in {"--force", "--keep-config"}]
     if unknown:
         raise SystemExit(f"Unknown argument(s): {unknown}")
-    run(force=force)
+    run(force="--force" in args, keep_config="--keep-config" in args)
 
 
 if __name__ == "__main__":

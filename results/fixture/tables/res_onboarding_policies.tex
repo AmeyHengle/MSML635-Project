@@ -1,0 +1,14 @@
+\begin{tabular}{llrrrrrr}
+\toprule
+Strategy & Family & Saved (net) & Wins & Captured (net) & Share & Never tried & Probe cost \\
+\midrule
+ignore & reference & -7.9 & 5/11 & 0.00 & 0.000 & 100\% & 0.0 \\
+zero & reference & +0.0 & 0/11 & 0.19 & 0.028 & 0\% & 0.0 \\
+informed & reference & -1761.4 & 1/11 & -4.24 & 0.177 & 13\% & 171.2 \\
+optimistic & prior & +99.9 & 7/11 & 0.69 & 0.110 & 0\% & 0.0 \\
+pooled-bandit & prior & +118.8 & 9/11 & 0.83 & 0.084 & 27\% & 0.0 \\
+budget-1 & probe budget & +107.3 & 7/11 & 0.81 & 0.119 & 11\% & 0.8 \\
+probe-25 & probe count & +40.8 & 5/11 & 0.63 & 0.140 & 0\% & 5.5 \\
+forced-50 & forced pulls & -53.0 & 3/11 & 0.52 & 0.153 & 0\% & 0.0 \\
+\bottomrule
+\end{tabular}

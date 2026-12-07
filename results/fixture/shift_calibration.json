@@ -14,5 +14,7 @@
   "s4_severity": 1.0,
   "s4_flip_rate": 0.2231784279977051,
   "s4_reached_target": false,
-  "flip_target": 0.25
+  "flip_target": 0.25,
+  "refreshed_heldout_reward": 0.6100987092123339,
+  "refreshed_utc": "2026-11-30T03:02:01+00:00"
 }

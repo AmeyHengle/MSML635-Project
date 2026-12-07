@@ -1,0 +1,59 @@
+% Methods evaluated to date, by experiment. Status as of 29 Nov 2026, after the
+% 5k-sample run of run_final.py; rerun the full release to turn every \smark into \cmark.
+% Subscript a: the onboarding inner-policy ablation (configs/onboarding_policies.yaml).
+% Needs: booktabs, amssymb, pifont, natbib. Spans both columns:
+%   \begin{table*}[t]\centering\footnotesize
+%   \input{tables/methods_overview}
+%   \caption{...}\label{tab:methods}
+%   \end{table*}
+\providecommand{\cmark}{\ding{51}}
+\providecommand{\smark}{$\circ$}
+\providecommand{\rmark}{\textsc{r}}
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}l l l c c c c c l@{}}
+\toprule
+& & & \multicolumn{3}{c}{Main study} & \multicolumn{2}{c}{Extensions} & \\
+\cmidrule(lr){4-6}\cmidrule(lr){7-8}
+Method & Configuration & Feedback & RQ1 & RQ2 & RQ3 & Features & Onboard. & Status \\
+& & & \scriptsize stationary & \scriptsize shifts & \scriptsize OPE & \scriptsize ablation & \scriptsize new model & \\
+\midrule
+\multicolumn{9}{@{}l}{\textit{Reference policies}} \\
+\quad Oracle (per-query best) & -- & full (truth) & \cmark & \rmark & \rmark & -- & \rmark & done \\
+\quad Uniform random & -- & none & \cmark & -- & \cmark$_{\textsc{l}}$ & -- & -- & done \\
+\quad Always cheapest (mistral-7b) & -- & none & \cmark & -- & \cmark$_{\textsc{t}}$ & -- & -- & done \\
+\quad Always premium (gpt-4) & -- & none & \cmark & -- & -- & -- & -- & done \\
+\addlinespace
+\multicolumn{9}{@{}l}{\textit{Baselines}} \\
+\quad Zero Router \citep{hu2024routerbench} & cost-matched; hull sweep (11 pts) & full (calib.) & \cmark & -- & -- & -- & -- & done \\
+\quad Supervised router & ridge per model & full (calib.) & \cmark & \cmark & \cmark$_{\textsc{t}}$ & \smark & -- & done \\
+\quad Cascade \citep{chen2023frugalgpt} & judge error $\in\{0, 0.1, 0.2\}$ & per step & \cmark & -- & -- & -- & -- & done \\
+\addlinespace
+\multicolumn{9}{@{}l}{\textit{Contextual bandits}} \\
+\quad $\epsilon$-greedy & $\epsilon = 0.1$ & bandit & \cmark & \cmark & \cmark$_{\textsc{l}}$ & \smark & \smark$_{\textsc{a}}$ & done \\
+\quad LinUCB \citep{li2010contextual} & $\alpha = 0.3$ & bandit & \cmark & \cmark & \cmark$_{\textsc{t}}$ & \smark & \smark & done \\
+\quad LinTS \citep{agrawal2013thompson} & $v = 0.2$ & bandit & \cmark & \smark & \smark$_{\textsc{t}}$ & \smark & \smark$_{\textsc{a}}$ & full run \\
+\quad Discounted LinUCB \citep{russac2019weighted} & $\alpha = 0.3$, $\gamma = 0.9995$ & bandit & \cmark$^{\dagger}$ & \cmark$^{\dagger}$ & \smark$_{\textsc{t}}$ & \smark & \smark$_{\textsc{a}}$ & full run \\
+\quad PILOT-style \citep{panda2025adaptive} & $\alpha = 0.3$, calib.\ prior, spend pace & bandit & \cmark & \smark & \smark$_{\textsc{t}}$ & \smark & -- & full run \\
+\addlinespace
+\multicolumn{9}{@{}l}{\textit{Off-policy estimators}} \\
+\quad IPS & -- & logged & -- & -- & \cmark & -- & -- & done \\
+\quad SNIPS & self-normalised & logged & -- & -- & \cmark & -- & -- & done \\
+\quad Doubly robust \citep{dudik2011doubly} & ridge reward model & logged & -- & -- & \cmark & -- & -- & done \\
+\addlinespace
+\multicolumn{9}{@{}l}{\textit{Onboarding strategies (ours; inner policy LinUCB)}} \\
+\quad Ignore, zero prior & lower ref.; current behaviour & bandit & -- & -- & -- & -- & \smark & full run \\
+\quad Informed & probe every calibration query & bandit + probes & -- & -- & -- & -- & \smark & full run \\
+\quad Optimistic prior & best quality at known price & bandit & -- & -- & -- & -- & \smark & full run \\
+\quad Pool-average prior & bandit or calibration estimates & bandit & -- & -- & -- & -- & \smark & full run \\
+\quad Model-card prior & price; price, size, closed, code & bandit & -- & -- & -- & -- & \smark & full run \\
+\quad Probe count & $N \in \{25, 50, 100, 200\}$ & bandit + probes & -- & -- & -- & -- & \smark & full run \\
+\quad Probe budget & $B \in \{1, 3, 10\}$ reward units & bandit + probes & -- & -- & -- & -- & \smark & full run \\
+\quad Prior + probes & price prior + 25; pool prior + $B{=}3$ & bandit + probes & -- & -- & -- & -- & \smark & full run \\
+\quad Forced pulls & $F \in \{50, 200\}$ & bandit & -- & -- & -- & -- & \smark & full run \\
+\addlinespace
+\multicolumn{9}{@{}l}{\textit{Cited, not yet run}} \\
+\quad RouteLLM \citep{ong2025routellm} & -- & preferences & -- & -- & -- & -- & -- & cited \\
+\quad BaRP \citep{wei2025bandit} & -- & bandit & -- & -- & -- & -- & -- & cited \\
+\quad ParetoBandit \citep{taberner2026pareto} & -- & bandit & -- & -- & -- & -- & -- & cited \\
+\bottomrule
+\end{tabular}

@@ -31,13 +31,23 @@ PALETTE = {
     "LinUCB(a=0.3)": "#2b6cb0",
     "D-LinUCB(a=0.3,g=0.9995)": "#805ad5",
     "LinTS(v=0.2)": "#dd6b20",
-    "PILOT": "#0f766e",
+    "PILOT": "#975a16",
     "eps-greedy(e=0.1)": "#d53f8c",
     "ZeroRouter": "#718096",
     "Cascade": "#6b46c1",
     "Random": "#a0aec0",
     "always-cheapest": "#b7791f",
     "always-premium": "#c53030",
+}
+
+
+LABELS = {
+    "Supervised(ridge)": "Supervised (full info)",
+    "LinUCB(a=0.3)": "LinUCB",
+    "D-LinUCB(a=0.3,g=0.9995)": "Discounted LinUCB",
+    "LinTS(v=0.2)": "LinTS",
+    "PILOT(a=0.3)": "PILOT-style",
+    "eps-greedy(e=0.1)": "epsilon-greedy",
 }
 
 
@@ -282,7 +292,7 @@ def figure_rq2() -> None:
     for i, policy in enumerate(policies):
         sub = agg[agg["policy"] == policy].set_index("scenario").reindex(scenarios)
         ax.bar(xs + i * width, sub["drop"], width, yerr=sub["sd"].fillna(0.0),
-               label=policy, color=colour(policy), alpha=0.9,
+               label=LABELS.get(policy, policy), color=colour(policy), alpha=0.9,
                error_kw={"lw": 0.8, "capsize": 2})
     ax.axhline(0, color="#1a202c", lw=0.8)
     ax.set_xticks(xs + width * (len(policies) - 1) / 2)

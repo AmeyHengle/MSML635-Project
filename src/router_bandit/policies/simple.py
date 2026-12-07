@@ -11,7 +11,7 @@ from __future__ import annotations
 import numpy as np
 
 from .base import Policy
-from .linear import _LinearBase
+from .linear import _LinearBase, _PriorMixin
 
 __all__ = ["EpsilonGreedy", "FixedArm", "UniformRandom"]
 
@@ -34,7 +34,7 @@ class UniformRandom(Policy):
         self._rng = np.random.default_rng(self._seed)
 
 
-class EpsilonGreedy(Policy):
+class EpsilonGreedy(_PriorMixin, Policy):
     """Linear reward model, uniform exploration with probability ``epsilon``.
 
     Propensity is exact: ``eps/|A| + (1 - eps) * 1[a is greedy]``.

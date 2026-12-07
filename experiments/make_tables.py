@@ -1,17 +1,22 @@
-"""Emit LaTeX tables for the report from ``results/*.csv``."""
+"""Emit LaTeX tables for the report from ``results/<source>/*.csv``.
+
+The full release writes to ``report/tables/``, which the report inputs. The
+5k fixture writes to ``results/fixture/tables/`` instead, so a quick test run
+can never overwrite the report's numbers.
+"""
 
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from common import LAMBDA_REF, REPO, RESULTS, is_frontier
+from common import LAMBDA_REF, REPO, RESULTS, SOURCE, is_frontier
 
 from router_bandit.evaluation import (
     average_performance_gap_recovered,
     cost_performance_threshold,
 )
 
-TABDIR = REPO / "report" / "tables"
+TABDIR = REPO / "report" / "tables" if SOURCE == "full" else RESULTS / "tables"
 TABDIR.mkdir(parents=True, exist_ok=True)
 
 SHORT = {
@@ -38,8 +43,9 @@ def pretty(name: str) -> str:
 
 
 def write(text: str, name: str) -> None:
-    (TABDIR / f"{name}.tex").write_text(text)
-    print(f"saved -> report/tables/{name}.tex")
+    path = TABDIR / f"{name}.tex"
+    path.write_text(text)
+    print(f"saved -> {path.relative_to(REPO)}")
 
 
 def _blank(value: float, spec: str) -> str:
@@ -254,6 +260,32 @@ def table_rq3() -> None:
         lines.append(r"\addlinespace")
     lines += [r"\bottomrule", r"\end{tabular}"]
     write("\n".join(lines), "res_rq3")
+    _table_rq3_targets(df)
+
+
+def _table_rq3_targets(df: pd.DataFrame) -> None:
+    """RMSE by target policy and estimator, at the greediest logger.
+
+    That logger is the deployment case, where IPS breaks down, and the
+    breakdown shows which policies can be evaluated from such logs.
+    """
+    greediest = df.groupby("logger")["min_propensity"].mean().idxmin()
+    sub = df[df["logger"] == greediest]
+    rmse = sub.groupby(["target", "estimator"])["abs_error"].apply(
+        lambda v: float(np.sqrt(np.mean(np.square(v))))
+    ).unstack()
+    estimators = [e for e in ("IPS", "SNIPS", "DR") if e in rmse.columns]
+    targets = list(dict.fromkeys(df["target"]))
+    lines = [
+        r"\begin{tabular}{l" + "r" * len(estimators) + "}", r"\toprule",
+        "Target policy & " + " & ".join(estimators) + r" \\",
+        r"\midrule",
+    ]
+    for target in targets:
+        cells = " & ".join(f"{rmse.loc[target, e]:.4f}" for e in estimators)
+        lines.append(f"{target.replace('_', chr(92) + '_')} & {cells} \\\\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    write("\n".join(lines), "res_rq3_targets")
 
 
 def table_pool() -> None:

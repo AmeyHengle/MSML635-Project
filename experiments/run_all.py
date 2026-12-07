@@ -12,9 +12,11 @@ soon as it finishes; rerunning skips cells that already exist. The merged
 
 from __future__ import annotations
 
+import json
 import sys
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 import numpy as np
 import pandas as pd
@@ -22,6 +24,7 @@ from common import (
     FEATURE_BACKEND,
     LAMBDA_GRID,
     LAMBDA_REF,
+    METRICS,
     RESULTS,
     SEEDS,
     SHIFTS,
@@ -34,6 +37,7 @@ from common import (
     fit_supervised,
     make_env,
     make_heldout_env,
+    prune_stale_cells,
 )
 
 from router_bandit.baselines import (
@@ -67,11 +71,47 @@ from router_bandit.evaluation.shift_calibration import (
     scenario_schedules,
 )
 from router_bandit.policies import (
-    DiscountedLinUCB,
     EpsilonGreedy,
-    LinUCB,
     UniformRandom,
 )
+
+# --------------------------------------------------------------------------- #
+# What each experiment must contain. ``check_results.py`` reads these, and
+# every cell checks the policies it built against them, so renaming, dropping
+# or retuning a policy without updating this block stops the run.
+# --------------------------------------------------------------------------- #
+BANDITS = (
+    "eps-greedy(e=0.1)",
+    "LinUCB(a=0.3)",
+    "PILOT(a=0.3)",
+    "LinTS(v=0.2)",
+    "D-LinUCB(a=0.3,g=0.9995)",
+)
+RQ1_POLICIES = (
+    "Oracle", "always-cheapest", "always-premium", "Random", "ZeroRouter",
+    "Supervised(ridge)", *BANDITS,
+    *(f"Cascade(e={err:g})" for err in CASCADE_JUDGE_ERRORS),
+)
+RQ2_POLICIES = (*BANDITS, "Supervised(ridge)")
+RQ2_SCENARIOS = (
+    "S0-stationary", "S1-new-model", "S2-price-change", "S3-query-mix", "S4-silent-degrade",
+)
+RQ3_LOGGERS = ("uniform", "eps-greedy(0.3)", "eps-greedy(0.1)")
+#: Every bandit except the logging family, the supervised router, and a fixed arm.
+RQ3_TARGETS = ("LinUCB", "LinTS", "D-LinUCB", "PILOT", "Supervised", "always-cheapest")
+RQ3_ESTIMATORS = ("IPS", "SNIPS", "DR")
+
+
+def _expect(names, expected, where: str) -> None:
+    """Stop if a cell's policy set drifted from the declared experiment."""
+    got, want = sorted(names), sorted(expected)
+    if got != want:
+        missing = sorted(set(want) - set(got))
+        extra = sorted(set(got) - set(want))
+        raise RuntimeError(
+            f"{where}: policy set drifted from run_all.py's declaration; "
+            f"missing {missing}, unexpected {extra}"
+        )
 
 
 # --------------------------------------------------------------------------- #
@@ -178,6 +218,8 @@ def rq1(setup, force: bool = False) -> pd.DataFrame:
         rows.extend(_cascade_rows(
             setup, stream, held_stream, env, held_env, lam, seed, q_weak, q_strong,
         ))
+        _expect([r["policy"] for r in rows if not r["frontier"]], RQ1_POLICIES,
+                f"rq1 lam={lam:g} seed={seed}")
         return pd.DataFrame(rows)
 
     frames = [
@@ -328,13 +370,14 @@ def rq2(setup, force: bool = False) -> pd.DataFrame:
         # Same query, stationary prices and quality, versus this scenario's oracle.
         base_oracle = setup.data.oracle(LAMBDA_REF)[stream.order]
         oracle_flip = flip_rate(base_oracle, env.truth.oracle_actions(), t0)
-        k, d = setup.n_arms, stream.dim
+        # Every bandit, built exactly as in RQ1, plus the frozen supervised
+        # router. PILOT-style and the supervised router both start from a
+        # calibration fit that covers every arm, the S1 newcomer included.
         policies = [
-            LinUCB(k, d, alpha=0.3, seed=seed),
-            DiscountedLinUCB(k, d, alpha=0.3, gamma=0.9995, seed=seed),
-            EpsilonGreedy(k, d, epsilon=0.1, seed=seed),
+            *build_policies(setup, stream, env, LAMBDA_REF, seed, which="bandits"),
             fit_supervised(setup, stream, LAMBDA_REF),
         ]
+        _expect([p.name for p in policies], RQ2_POLICIES, f"rq2 {name} seed={seed}")
         for policy in policies:
             res = run_policy(env, policy)
             # Post-shift regret stays the headline. Departure and recovery are
@@ -384,11 +427,21 @@ def _rq3_cell(setup, seed: int) -> pd.DataFrame:
         "eps-greedy(0.3)": EpsilonGreedy(k, d, epsilon=0.3, seed=seed),
         "eps-greedy(0.1)": EpsilonGreedy(k, d, epsilon=0.1, seed=seed),
     }
+    # Targets get their own seed so they never share random draws with a logger.
+    bandits = {
+        p.name: p
+        for p in build_policies(setup, stream, env, LAMBDA_REF, seed + 100, which="bandits")
+    }
     targets = {
-        "LinUCB": LinUCB(k, d, alpha=0.3, seed=seed + 100),
+        "LinUCB": bandits["LinUCB(a=0.3)"],
+        "LinTS": bandits["LinTS(v=0.2)"],
+        "D-LinUCB": bandits["D-LinUCB(a=0.3,g=0.9995)"],
+        "PILOT": bandits["PILOT(a=0.3)"],
         "Supervised": fit_supervised(setup, stream, LAMBDA_REF),
         "always-cheapest": None,
     }
+    _expect(loggers, RQ3_LOGGERS, f"rq3 seed={seed} loggers")
+    _expect(targets, RQ3_TARGETS, f"rq3 seed={seed} targets")
 
     for log_name, log_policy in loggers.items():
         log_run = run_policy(env, log_policy, log=True)
@@ -428,6 +481,10 @@ def _rq3_cell(setup, seed: int) -> pd.DataFrame:
 def main() -> None:
     args = [a.lower() for a in sys.argv[1:]]
     force = "--force" in args
+    prune = "--prune-stale" in args
+    flags = {a for a in args if a.startswith("--")} - {"--force", "--prune-stale"}
+    if flags:
+        raise SystemExit(f"Unknown option(s): {sorted(flags)}")
     which = [a for a in args if not a.startswith("--")] or ["rq1", "rq2", "rq3"]
     unknown = set(which) - {"rq1", "rq2", "rq3"}
     if unknown:
@@ -439,6 +496,8 @@ def main() -> None:
     print(f"  data: {setup.scale_note}, {setup.data.n_queries:,} queries, "
           f"{setup.n_arms} arms, stream={len(setup.splits.stream):,}, "
           f"features={FEATURE_BACKEND} d={setup.features.shape[1]}", flush=True)
+    if prune and not force:
+        prune_stale_cells(setup)
     check_or_write_meta(setup, force=force)
 
     for name, fn in (("rq1", rq1), ("rq2", rq2), ("rq3", rq3)):
@@ -448,6 +507,11 @@ def main() -> None:
         df = fn(setup, force=force)
         path = RESULTS / f"{name}.csv"
         df.to_csv(path, index=False)
+        # A sidecar records which code produced the table, for check_results.py.
+        path.with_suffix(".stamp.json").write_text(json.dumps({
+            "metrics": METRICS, "rows": len(df), "seeds": SEEDS,
+            "created_utc": datetime.now(UTC).isoformat(timespec="seconds"),
+        }, indent=2))
         print(f"{name}: {len(df)} rows -> {path}  [{time.time() - start:.1f}s]", flush=True)
 
 

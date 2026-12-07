@@ -1,0 +1,17 @@
+\begin{tabular}{lrr}
+\toprule
+Policy & Select p50 (ms) & Select p99 (ms) \\
+\midrule
+Always premium & 0.001 & 0.003 \\
+Always cheapest & 0.002 & 0.003 \\
+Zero Router & 0.002 & 0.005 \\
+$\epsilon$-greedy & 0.004 & 0.009 \\
+Random & 0.004 & 0.010 \\
+Per-query oracle & 0.006 & 0.018 \\
+PILOT-style & 0.016 & 0.038 \\
+LinUCB & 0.017 & 0.039 \\
+Discounted LinUCB & 0.018 & 0.047 \\
+LinTS & 0.019 & 0.043 \\
+Supervised (full info) & 0.554 & 0.716 \\
+\bottomrule
+\end{tabular}

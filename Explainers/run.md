@@ -22,6 +22,24 @@ uv sync --extra data
 
 `embed` is sentence-transformers and PyTorch, for a one-time MiniLM encoding. `data` is the Hugging Face download client. The frozen study uses character TF-IDF, so a normal run needs neither. This machine already has the RouterBench pickle.
 
+## Everything at once
+
+`experiments/run_final.py` runs the whole study in order and stops at the first failure:
+
+```
+uv run python experiments/run_final.py --source fixture            # 5k sample, about 20 minutes
+uv run python experiments/run_final.py --source full --jobs 2      # full release
+uv run python experiments/run_final.py --list                      # show the steps
+```
+
+The steps are tests, the fixture feature ablation (scores refreshed, frozen configs kept), RQ1-RQ3, tables, figures, the onboarding study and its report, and `check_results.py`. `--ablations` adds the onboarding inner-policy ablation (`configs/onboarding_policies.yaml`). `--only` and `--skip` take comma-separated step names. The log goes to `results/<source>/final_run.log`.
+
+Without `--force` the run resumes. RQ1-RQ3 drop only the cells computed under older code or settings (`run_all.py --prune-stale`) and reuse the rest. Onboarding runs are cached by a hash of their settings. If a step fails or the machine sleeps, run the same command again.
+
+`check_results.py` is the last step, and it can also run on its own. It checks that `meta.json` is current, and that every declared policy appears exactly once for every lambda, scenario, logger, target, estimator and seed. The declared sets are `RQ1_POLICIES`, `RQ2_POLICIES` and `RQ3_TARGETS` in `run_all.py`, and every cell asserts them as it runs. It also checks that the tables, figures and onboarding studies are complete. It writes `results/<source>/coverage.md` and exits 1 on any failure.
+
+On the 5k sample, LaTeX tables go to `results/fixture/tables/`. Only the full release writes `report/tables/`, so a test run cannot overwrite the report.
+
 ## Fixture run
 
 The fixture is the 5,000-row subsample at `data/fixtures/rb0_sample5k.parquet`. It writes `results/fixture/`.
@@ -77,6 +95,22 @@ That command is the one `src/router_bandit/data/loaders.py` raises when the path
 
 ## Numbers already in the tree
 
+`results/full` predates two changes: the per-round discount fix, and the `all-bandits` stamp that adds LinTS and PILOT-style to RQ2 and every bandit to the RQ3 targets. `run_final.py --source full` prunes those cells and recomputes them. The notes below describe the per-round discount fix.
+
+### Before the per-round discount fix
+
 `results/full` and `report/tables` were produced before the per-round discount fix. RQ1 and RQ2 both build discounted LinUCB inside the cached cell, so those two experiments have to be rerun with `--force` on this branch before those D-LinUCB numbers are used in the report. The other policies' rows are still from that same committed run. RQ3 does not use this policy.
 
 The cell stamp in `experiments/common.py` now records `per-round-discount`. `experiments/run_all.py` compares that stamp with `results/<source>/meta.json` for whichever source is active. `results/full/meta.json` still has the old stamp, without `per-round-discount`. `results/fixture/meta.json` has no `metrics` field. Both stop until `--force`, instead of mixing the old D-LinUCB cells into the new update. Figures are written to `results/full/figures` or `results/fixture/figures`.
+
+## Onboarding study
+
+Runs after setup, independently of RQ1-RQ3. It does not read or write their cells or `meta.json`.
+
+```
+uv run python experiments/run_onboarding.py --jobs 2
+uv run python experiments/onboarding_report.py
+```
+
+The first command writes `results/<source>/onboarding/onboarding.csv`. The second writes the summary CSVs, `report/tables/res_onboarding.tex` (`res_onboarding_fixture.tex` on the 5k sample) and `results/<source>/figures/onboarding_*`. Runs are cached per (newcomer, policy, strategy, seed) under `results/<source>/onboarding/cells/`, which is gitignored. See [onboarding.md](onboarding.md) for the design, flags and how to add a study.
+

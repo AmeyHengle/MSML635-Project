@@ -334,24 +334,19 @@ def build_setup(seed: int = 0, dim: int | None = None, *, backend: str | None = 
 # Run metadata and resumable cells
 # --------------------------------------------------------------------------- #
 # Bump when a cell's columns, policies, or update rule change. Old cells
-# lack the cascade, PILOT, the matched Zero Router, and the hull sweep,
-# and their D-LinUCB rows discount only the pulled arm.
+# lack the cascade, PILOT, the matched Zero Router, and the hull sweep;
+# their D-LinUCB rows discount only the pulled arm; and RQ2/RQ3 cells
+# before "all-bandits" cover only some of the bandits.
 METRICS = (
     "heldout-ci,recovery-v2,apgr,select-latency,shift-calibration,"
-    "baselines-v1,per-round-discount"
+    "baselines-v1,per-round-discount,all-bandits"
 )
 CELL_STAMP = "cell_stamp"
 
 
-def check_or_write_meta(setup: Setup, *, force: bool = False) -> dict:
-    """Record what produced this folder; refuse to mix incompatible runs.
-
-    Cached cells are only valid for the configuration that produced them. If the
-    data size, seeds, lambda grid, feature dimension, or the recorded metric
-    columns changed, reusing them would silently mix results, so we stop and
-    say how to proceed.
-    """
-    current = {
+def current_meta(setup: Setup) -> dict:
+    """The settings every RQ1-RQ3 cell in this source folder depends on."""
+    return {
         "source": SOURCE,
         "data_file": setup.path.relative_to(REPO).as_posix(),
         "n_queries": int(setup.data.n_queries),
@@ -368,6 +363,59 @@ def check_or_write_meta(setup: Setup, *, force: bool = False) -> dict:
         "s4_severity": SHIFTS.s4_severity,
         "metrics": METRICS,
     }
+
+
+def meta_diffs(setup: Setup) -> dict:
+    """``{field: (recorded, current)}`` for fields that changed; empty if none or no meta."""
+    path = RESULTS / "meta.json"
+    if not path.exists():
+        return {}
+    old = json.loads(path.read_text())
+    return {k: (old.get(k), v) for k, v in current_meta(setup).items() if old.get(k) != v}
+
+
+def prune_stale_cells(setup: Setup) -> None:
+    """Delete RQ1-RQ3 cells that the current code and settings cannot reuse.
+
+    A changed metrics stamp invalidates only cells carrying another stamp.
+    Any other change (data, seeds, lambda grid, features, shifts) invalidates
+    every cell, because the stamp does not record those. The meta file goes
+    with them, so the next run records the current settings and resumes from
+    whatever is still valid.
+    """
+    diffs = meta_diffs(setup)
+    folders = [CELLS / rq for rq in ("rq1", "rq2", "rq3")]
+    files = [f for folder in folders if folder.exists() for f in folder.glob("*.csv")]
+    if set(diffs) - {"metrics"}:
+        reason = ", ".join(sorted(set(diffs) - {"metrics"}))
+        doomed = files
+    else:
+        reason = "older metrics stamp"
+        doomed = []
+        for f in files:
+            stamps = pd.read_csv(f, usecols=lambda c: c == CELL_STAMP)
+            if stamps.empty or CELL_STAMP not in stamps or not stamps[CELL_STAMP].eq(METRICS).all():
+                doomed.append(f)
+    for f in doomed:
+        f.unlink()
+    if diffs:
+        (RESULTS / "meta.json").unlink()
+    kept = len(files) - len(doomed)
+    if doomed:
+        print(f"  pruned {len(doomed)} stale cells ({reason}); kept {kept}", flush=True)
+    else:
+        print(f"  no stale cells; resuming from {kept}", flush=True)
+
+
+def check_or_write_meta(setup: Setup, *, force: bool = False) -> dict:
+    """Record what produced this folder; refuse to mix incompatible runs.
+
+    Cached cells are only valid for the configuration that produced them. If the
+    data size, seeds, lambda grid, feature dimension, or the recorded metric
+    columns changed, reusing them would silently mix results, so we stop and
+    say how to proceed.
+    """
+    current = current_meta(setup)
     path = RESULTS / "meta.json"
     if path.exists() and not force:
         old = json.loads(path.read_text())
@@ -375,7 +423,8 @@ def check_or_write_meta(setup: Setup, *, force: bool = False) -> dict:
         if diffs:
             raise SystemExit(
                 f"Config changed since cached cells were written: {diffs}\n"
-                f"Delete {CELLS} (or pass --force) to recompute."
+                f"Pass --prune-stale to drop only the stale cells and resume, "
+                f"or --force to recompute everything."
             )
         return old
     current["created_utc"] = datetime.now(UTC).isoformat(timespec="seconds")
@@ -384,7 +433,14 @@ def check_or_write_meta(setup: Setup, *, force: bool = False) -> dict:
 
 
 def cached_cell(
-    rq: str, key: str, compute: Callable[[], pd.DataFrame], *, force: bool = False
+    rq: str,
+    key: str,
+    compute: Callable[[], pd.DataFrame],
+    *,
+    force: bool = False,
+    cells_dir: pathlib.Path | None = None,
+    stamp: str | None = None,
+    quiet: bool = False,
 ) -> pd.DataFrame:
     """Return the cell's rows when its stamp matches, else compute and save them.
 
@@ -394,35 +450,56 @@ def cached_cell(
     cell with no stamp, or an older one, stops the run. ``--force`` recomputes
     and writes the current stamp. The stamp is stored on the cell and dropped
     before the rows are returned.
+
+    ``cells_dir`` and ``stamp`` default to the RQ1-RQ3 cache and metrics
+    string. Other studies pass their own, so bumping one study's stamp never
+    invalidates another's cells. ``quiet`` drops the per-cell progress line.
     """
-    path = CELLS / rq / f"{key}.csv"
+    stamp = METRICS if stamp is None else stamp
+    path = (CELLS if cells_dir is None else cells_dir) / rq / f"{key}.csv"
     if path.exists() and not force:
         cached = pd.read_csv(path)
         stamps = cached[CELL_STAMP] if CELL_STAMP in cached.columns else pd.Series(dtype=object)
-        if stamps.empty or not stamps.eq(METRICS).all():
+        if stamps.empty or not stamps.eq(stamp).all():
             raise SystemExit(
-                f"{path} does not carry the current cell stamp ({METRICS}).\n"
+                f"{path} does not carry the current cell stamp ({stamp}).\n"
                 f"Delete {path} (or pass --force) to recompute."
             )
-        print(f"  [{rq}] {key}: cached, skipped", flush=True)
+        if not quiet:
+            print(f"  [{rq}] {key}: cached, skipped", flush=True)
         return cached.drop(columns=[CELL_STAMP])
     start = time.time()
     df = compute()
     stamped = df.copy()
-    stamped[CELL_STAMP] = METRICS
+    stamped[CELL_STAMP] = stamp
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".csv.tmp")
+    tmp = path.with_name(path.name + ".tmp")
     stamped.to_csv(tmp, index=False)
     tmp.replace(path)
-    print(f"  [{rq}] {key}: done in {time.time() - start:.0f}s", flush=True)
+    if not quiet:
+        print(f"  [{rq}] {key}: done in {time.time() - start:.0f}s", flush=True)
     return stamped.drop(columns=[CELL_STAMP])
 
 
-def make_env(setup: Setup, lam: float, seed: int, schedule: ShiftSchedule | None = None):
-    """Stream + environment for one (lambda, seed) cell."""
+def make_env(
+    setup: Setup,
+    lam: float,
+    seed: int,
+    schedule: ShiftSchedule | None = None,
+    *,
+    n_rounds: int | None = None,
+):
+    """Stream + environment for one (lambda, seed) cell.
+
+    ``n_rounds`` truncates the stream. Without a query-mix shift the order is
+    the same shuffle cut short, so a truncated run replays the first rounds of
+    the full one.
+    """
     order_rng = np.random.default_rng(1000 + seed)
     schedule = schedule or ShiftSchedule()
-    order = schedule.build_order(setup.data.meta["family"], setup.splits.stream, order_rng)
+    order = schedule.build_order(
+        setup.data.meta["family"], setup.splits.stream, order_rng, n_rounds=n_rounds
+    )
     stream = build_stream(setup.data, setup.features, order, shuffle=False)
     return BanditEnv(stream, lam=lam, schedule=schedule, seed=seed), stream
 

@@ -1,0 +1,20 @@
+\begin{tabular}{lrr}
+\toprule
+Policy & APGR & CPT (\$) \\
+\midrule
+Per-query oracle & 1.234 & 9.28e-05 \\
+Cascade (perfect judge) & 1.222 & 8.40e-04 \\
+Always premium & 1.000 & 3.16e-03 \\
+Cascade (10\% judge error) & 0.897 & 4.72e-04 \\
+Supervised (full info) & 0.845 & 1.30e-04 \\
+LinTS & 0.802 & 1.25e-04 \\
+$\epsilon$-greedy & 0.784 & 1.67e-04 \\
+LinUCB & 0.764 & 1.27e-04 \\
+Discounted LinUCB & 0.754 & 1.16e-04 \\
+PILOT-style & 0.673 & 1.04e-04 \\
+Cascade (20\% judge error) & 0.647 & 3.08e-04 \\
+Zero Router & 0.583 & 1.31e-04 \\
+Random & 0.481 & -- \\
+Always cheapest & 0.000 & -- \\
+\bottomrule
+\end{tabular}

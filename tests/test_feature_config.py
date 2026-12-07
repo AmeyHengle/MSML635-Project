@@ -164,7 +164,10 @@ def test_frozen_winner_matches_the_ablation_table():
     assert recorded["s4_flip_rate"] == pytest.approx(common.SHIFTS.s4_flip_rate, abs=1e-6)
     assert recorded["s2_reached_target"] is common.SHIFTS.s2_reached_target
     assert recorded["s4_reached_target"] is common.SHIFTS.s4_reached_target
-    assert float(winner["heldout_reward"]) == pytest.approx(recorded["selection_heldout_reward"])
+    # ablate_features.py --keep-config refreshes the scores without re-freezing
+    # and records the refreshed winning score beside the original selection.
+    expected = recorded.get("refreshed_heldout_reward", recorded["selection_heldout_reward"])
+    assert float(winner["heldout_reward"]) == pytest.approx(expected)
 
 
 def test_cached_cell_keeps_a_matching_stamp_and_refuses_a_missing_one(tmp_path, monkeypatch):

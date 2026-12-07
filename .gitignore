@@ -24,6 +24,7 @@ results/*
 !results/full/
 !results/full/**
 results/*/cells/
+results/*/onboarding/cells/
 
 scratch/
 
@@ -36,3 +37,6 @@ scratch/
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+
+# Pipeline logs
+results/*/final_run.log
