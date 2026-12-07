@@ -1,0 +1,470 @@
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[letterpaper,margin=0.72in,columnsep=0.24in]{geometry}
+\usepackage{times}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage[round]{natbib}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlist{nosep,leftmargin=1.15em,topsep=2pt}
+\graphicspath{{figures/}}
+\newcommand{\lam}{\lambda}
+\raggedbottom
+
+\title{\vspace{-1.6em}\textbf{Adaptive Model Selection for LLMs\\Using Contextual Bandits}\\[0.25em]
+\large MSML635 Final Report, Group 13, Fall 2026}
+\author{
+Amey Hengle \quad Sawyer Byrd \quad Sujeet Madihalli\\
+University of Maryland, College Park\\
+\texttt{\{ameyhen, sbyrd1, sujeet\}@umd.edu}\\
+Code: \url{https://github.com/AmeyHengle/MSML635-Project}\\
+Demo: \url{https://ameyhengle.github.io/MSML635-Project/}
+}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{abstract}
+\noindent
+A deployed router sees only the model it picked, and models, prices, and the mix of queries change while it runs. We replay RouterBench under those two constraints. The router picks one of eleven models and gets one reward, quality minus a cost penalty. The simulator keeps the other ten, so regret and off-policy error are scored against the true value. On the full 0-shot release (36{,}417 queries, five seeds, $\lam=10$), linear bandits that see one label per query reach 96 to 99\% of a supervised router trained on all eleven. When Yi-34B silently fails, discounted LinUCB adds 65\% less extra regret than that frozen router. When the query mix changes, the frozen router loses no reward. Off-policy error on greedy logs is about $0.02$ to $0.03$, about the size of the gap between the close routers. We first ran the same comparisons on a 5{,}000-prompt sample. The onboarding result is still that sample. The tables below are the full release, and we mark the point estimates that moved.
+\end{abstract}
+
+\section{Group Members and Contributions}
+\label{sec:group}
+
+The group is Amey Hengle, Sawyer Byrd, and Sujeet Madihalli. We shared the proposal, the interim report, and this report.
+
+Amey and Sawyer both wrote routing code, then combined the two implementations into the study in the repository. Amey built the loader, the simulator, the bandit policies, the baselines, and the demo. Sawyer wrote an earlier four-model version, then ran the full-release experiments, the feature ablation, and the checks behind the tables. Sujeet worked on the proposal and the reports with us.
+
+\section{Problem Statement}
+\label{sec:problem}
+
+Large language models differ in quality and price, and most queries do not need GPT-4. A router chooses, for each query, which model answers it. On RouterBench a per-query oracle that sees every answer in hindsight reaches quality $0.91$ at a mean cost of $\$1.4\times 10^{-4}$ per query. GPT-4 alone scores $0.78$ at $\$3.3\times 10^{-3}$, about $23$ times the oracle's cost. Figure~\ref{fig:pool} is that gap. The star is the oracle. The curve under it is the Zero Router, which ignores the query.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{fig1_pool_and_oracle.png}
+\caption{Why routing pays off, from the full release. (a) Eleven models, the Zero Router hull, and the per-query oracle at $\lam=10$. (b) Mean quality by task family. Rankings change with the task.}
+\label{fig:pool}
+\end{figure}
+
+Published routers are usually trained by running every model on every query, then scored on a fixed benchmark~\citep{hu2024routerbench,lu2026routerarena}. Calling every model to label a query removes the reason for routing. A router fit once also goes stale when a model is added, repriced, or starts failing.
+
+At round $t$ a query arrives with features $x_t\in\mathbb{R}^{d}$. The router selects a model $a_t$ and observes only that model's reward,
+\begin{equation}
+r(x,a)=q(x,a)-\lam\cdot\tilde{c}(x,a),
+\label{eq:reward}
+\end{equation}
+where quality $q$ lies in $[0,1]$ and $\tilde{c}$ is dollar cost divided by the largest per-query cost in the data. Regret sums the gap to the per-query oracle. We use $\lam=10$ unless a figure sweeps it. Below $\lam\approx 2$ the oracle's choices barely move, and the frontier bends between $\lam=2$ and $\lam=30$ (Figure~\ref{fig:lambda}), so the grid is $\{0,1,2,5,10,15,20,30,50\}$.
+
+The study asks four questions.
+\begin{enumerate}
+\item \textbf{One outcome per query is almost enough.} How close does a bandit that sees one label come to a supervised router trained on all eleven?
+\item \textbf{Adapt when models change, and less so when the queries do.} After a scripted shift, does a bandit that keeps learning pile up less extra regret than a frozen supervised router?
+\item \textbf{Logs cannot rank routers unless they explore.} Can IPS and doubly robust estimates recover a router's value from logged decisions, when the simulator knows the truth?
+\item \textbf{A new model needs a fair start.} If a model joins mid-stream, does the prior we give it decide whether it is ever tried?
+\end{enumerate}
+We first answered these on a 5{,}000-prompt sample. Sections~\ref{sec:rq1} to~\ref{sec:rq3} answer the first three on the full release. Section~\ref{sec:onboard} keeps the onboarding numbers from that sample.
+
+\section{Related Work}
+\label{sec:related}
+
+RouterBench~\citep{hu2024routerbench} scores eleven models on 36{,}497 prompts and defines the Zero Router, a query-agnostic mixture over the non-decreasing convex hull of the models. AIQ is the average height of that hull. Hu et al.\ found that their own KNN and MLP routers did not consistently beat the Zero Router. Beating always-cheapest is the easy comparison. RouterArena~\citep{lu2026routerarena} is a later open comparison platform. RouteLLM~\citep{ong2025routellm} trains a router between one strong model and one weak model on preference data, and it reports average performance gap recovered (APGR) and the cost-performance threshold (CPT). FrugalGPT~\citep{chen2023frugalgpt} tries a cheap model and escalates when a judge is not confident. We use APGR and CPT as defined in Section~\ref{sec:metrics}, and we implement a cascade with a noisy judge. RouteLLM's released router chooses between two models. Our pool has eleven, so we did not score that checkpoint.
+
+Three recent papers treat routing as a contextual bandit. PILOT~\citep{panda2025adaptive} adds a preference prior and an online knapsack cost policy to LinUCB. BaRP~\citep{wei2025bandit} trains one preference-conditioned policy from bandit feedback across several cost-quality trade-offs. ParetoBandit~\citep{taberner2026pareto} paces a budget and forgets old data when the mix of requests changes. We run a PILOT-style router, LinUCB plus a cost cap, and discounted LinUCB. The forgetting step is the one ParetoBandit uses. We did not reimplement the knapsack or the preference training.
+
+LinUCB~\citep{li2010contextual} keeps a ridge estimate of each arm and adds a confidence bonus. Linear Thompson sampling~\citep{agrawal2013thompson} draws from the posterior of that estimate. Discounted linear bandits~\citep{russac2019weighted} multiply the Gram matrix and the reward vector by $\gamma<1$ so old observations fade. Our copy uses $\gamma=0.9995$ and ages every arm by the rounds since it was last updated, including arms that were not pulled. An earlier update only aged the arm just chosen, so an idle arm kept its pre-shift weight for the rest of the stream.
+
+IPS, SNIPS, and the doubly robust estimator~\citep{dudik2011doubly} estimate a target policy's value from decisions logged by another policy. The Open Bandit Pipeline~\citep{saito2021open} packages these estimators. It asks for Python older than 3.11 and pulls in PyTorch for formulas of a few dozen lines, so we wrote IPS, SNIPS, and doubly robust estimation ourselves and check each estimate against the reward matrix the simulator kept.
+
+\section{Data Preparation}
+\label{sec:data}
+
+We use the RouterBench 0-shot release~\citep{hu2024routerbench}. Each prompt has a quality score, a dollar cost, and a response for each of eleven models. The public file has 36{,}497 prompts. The matrix we evaluate has 36{,}417 queries. The loader drops MT-Bench, which is too small to split, the same cut RouterBench's authors made. On the 5{,}000-prompt sample we used while setting up the study, 20.6\% of query-model scores take a fractional value, mostly $0.25$, $0.5$, or $0.75$ (Figure~\ref{fig:reward}). The average correlation between two models' quality scores on that sample is $0.25$, and a model's rank across task families moves (mean rank standard deviation $1.36$). Table~\ref{tab:pool} is the pool on the full release. Cost spans $71\times$ from \texttt{mistral-7b} to \texttt{gpt-4}, and the quality ranking is a different order. \texttt{codellama-34b} costs $3.8\times$ the cheapest model and has the lowest mean quality.
+
+\begin{table}[H]
+\centering\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+Model & Quality & Cost (USD) & $\times$cheap & Oracle \% \\
+\midrule
+\texttt{mistral-7b} & 0.306 & 4.56e-05 & 1.0 & 32.0 \\
+\texttt{wizardlm-13b} & 0.431 & 7.26e-05 & 1.6 & 23.1 \\
+\texttt{mixtral-8x7b} & 0.547 & 1.34e-04 & 2.9 & 16.9 \\
+\texttt{codellama-34b} & 0.202 & 1.71e-04 & 3.8 & 1.3 \\
+\texttt{yi-34b} & 0.647 & 1.85e-04 & 4.0 & 14.6 \\
+\texttt{llama2-70b} & 0.328 & 2.02e-04 & 4.4 & 1.9 \\
+\texttt{claude-instant} & 0.598 & 2.31e-04 & 5.1 & 4.4 \\
+\texttt{gpt-3.5-turbo} & 0.619 & 2.42e-04 & 5.3 & 3.0 \\
+\texttt{claude-v1} & 0.630 & 2.12e-03 & 46.6 & 0.6 \\
+\texttt{claude-v2} & 0.636 & 2.40e-03 & 52.7 & 0.6 \\
+\texttt{gpt-4} & 0.781 & 3.25e-03 & 71.3 & 1.7 \\
+\bottomrule
+\end{tabular}}
+\caption{Full release, ordered by mean cost. $\times$cheap is cost relative to \texttt{mistral-7b}. Oracle \% is the share of queries the per-query oracle assigns at $\lam=10$.}
+\label{tab:pool}
+\end{table}
+
+Queries are split 15/70/15 by task family into calibration, stream, and held-out sets. The stream has 25{,}491 rounds. Features are TF-IDF character $n$-grams reduced to $d=32$ by truncated SVD, fit on the calibration split only, so the stream and the held-out split do not leak into the basis. We kept the Chinese-language tail and tagged it. Character $n$-grams still match that text, which is why we tried them alongside MiniLM. The ablation that froze this choice is in Section~\ref{sec:ablation}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{fig3_reward_structure.png}
+\caption{Reward structure on the sample we used while setting up the study. (a) Many quality scores sit between 0 and 1. (b) Models often disagree on the same query.}
+\label{fig:reward}
+\end{figure}
+
+\section{Architecture and its Significance}
+\label{sec:arch}
+
+Figure~\ref{fig:arch} is the pipeline. \texttt{step()} returns one number, the reward of the model that was chosen. The full reward row, which the oracle, the regret, and the off-policy ground truth need, lives on \texttt{env.truth}. The evaluator holds that object. A policy never receives it. If a policy could read the other ten rewards, the regret would look excellent and would not measure anything we can do at serving time.
+
+\begin{figure}[H]
+\centering\small
+\setlength{\fboxsep}{3pt}
+\begin{tabular}{@{}c@{}}
+\fbox{\begin{minipage}{0.92\columnwidth}\centering
+\textbf{RouterBench}\\
+\scriptsize 36{,}417 queries, split 15 / 70 / 15
+\end{minipage}}\\[3pt]
+$\downarrow$\\[1pt]
+\fbox{\begin{minipage}{0.92\columnwidth}\centering
+\textbf{Features} \quad TF-IDF, $d=32$\\
+\scriptsize $r=q-\lam\tilde{c}$ applied after the stream
+\end{minipage}}\\[3pt]
+$\downarrow$\\[1pt]
+\fbox{\begin{minipage}{0.92\columnwidth}\centering
+\textbf{Stream and shifts}\\
+\scriptsize S1 joins, S2 price, S3 mix, S4 degrades
+\end{minipage}}\\[3pt]
+$\downarrow$\\[1pt]
+\fbox{\begin{minipage}{0.92\columnwidth}\centering
+\textbf{Policy} $\rightarrow$ \textbf{step()} $\rightarrow r_t$\\
+\scriptsize one reward; the other ten stay on \texttt{env.truth}
+\end{minipage}}\\[3pt]
+$\downarrow$\\[1pt]
+\fbox{\begin{minipage}{0.92\columnwidth}\centering
+\textbf{Log and evaluator}\\
+\scriptsize regret, frontier, IPS / SNIPS / DR
+\end{minipage}}
+\end{tabular}
+\caption{The router sees one reward. Regret and off-policy error use the hidden reward matrix.}
+\label{fig:arch}
+\end{figure}
+
+Lambda is applied when a policy scores an arm, after the stream has already emitted quality and cost as two vectors. One pass over the data then produces the frontier in Figure~\ref{fig:rq1}.
+
+The supervised router is one ridge regression per model, fit on every calibration label, then frozen, including its cost table. Bandits start with no observations on the stream and update from the chosen reward only. The cascade may call several models on one query, so we score it on the full reward matrix, outside the one-model loop. The Zero Router ignores the query and samples from the convex hull.
+
+Each shift fires at the midpoint. The first version aimed the price change and the degradation at GPT-4 and at the cheapest model. At $\lam=10$ the oracle rarely picks either, and the policies were indistinguishable. S1, S2, and S4 now target \texttt{yi-34b}, the model the frozen supervised router actually uses. S2 multiplies that price by $5$. RouterBench stores one quality per query and model, so S4 is a change we inject. After the midpoint, that model's correct answers become failures. S3 reweights the arriving queries toward math, code, and ARC.
+
+We do not claim a new routing algorithm. The pieces a later router can reuse are the feedback boundary, the shift calibration (a shift only counts if it changes the arm a competent router was using), and the onboarding comparison in Section~\ref{sec:onboard}. The live demo replays 1{,}200 real rows in three scenes, stationary learning, Yi-34B failing, and Yi-34B joining mid-stream, with a sharper shift so the change shows up in that short replay. The tables below are the full study.
+
+\section{Evaluation Results}
+\label{sec:eval}
+
+\subsection{Protocol and metrics}
+\label{sec:metrics}
+
+Every full-release number uses five seeds $\{0,1,2,3,4\}$, $\lam=10$ unless a curve sweeps $\lam$, and TF-IDF of width $32$. The seeds change policy randomness. The split stays the one drawn at the start. Held-out reward, quality, and dollar cost are a frozen replay of the 15\% held-out split, with 95\% bootstrap intervals over queries, averaged across seeds. Cumulative regret and oracle match are computed on the learning stream.
+
+PGR follows RouteLLM. We take the mean over our $\lam$ grid. Ong et al.\ interpolate PGR onto a grid of call rates, and we did not do that.
+\begin{equation}
+\mathrm{PGR}
+=\frac{Q_{\mathrm{router}}-Q_{\mathrm{cheap}}}{Q_{\mathrm{premium}}-Q_{\mathrm{cheap}}}.
+\label{eq:pgr}
+\end{equation}
+APGR is that mean. CPT is the smallest mean dollar cost on the grid whose PGR is at least $0.5$. Extra regret is post-shift regret minus the same policy's post-shift regret on an unshifted stream.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\columnwidth]{fig2_lambda_calibration.png}
+\caption{Calibrating $\lam$ on the full release. Below $\lam\approx 2$ the oracle barely moves. The frontier bends between $2$ and $30$.}
+\label{fig:lambda}
+\end{figure}
+
+\subsection{One outcome per query is almost enough}
+\label{sec:rq1}
+
+LinTS reaches 99.2\% of the supervised router's held-out reward, discounted LinUCB 98.1\%, and LinUCB 96.3\% (Table~\ref{tab:rq1}). Each bandit saw one label per query on the stream. The supervised router saw all eleven labels on the calibration set. The held-out intervals for the supervised router, LinTS, and discounted LinUCB overlap. LinUCB's interval meets the supervised interval only at its upper end, and its seed standard deviation ($0.027$) is the largest among the linear bandits. On the 5{,}000-prompt sample LinUCB reached 98\% and LinTS reached 97\%. On the full release LinTS is ahead of LinUCB, and every linear bandit is still within four points of the supervised router.
+
+The Zero Router ignores the query and reaches 87.2\%. The linear bandits sit above it, and $\epsilon$-greedy does too, at 93.9\%. On the interim sample the Zero Router sat much closer to the supervised router, so the gap is wider here. The oracle is at 139.7\% of the supervised router. A 32-dimensional TF-IDF vector does not carry enough about the query for a linear model to close that gap.
+
+A cascade with a perfect judge scores 105.8\% of the supervised router on the held-out set, at about $3.5\times$ the supervised router's dollar cost, because it may call more than one model. On the stream it matches the oracle's model on 88.5\% of rounds. At a 10\% judge error it falls to 95.9\%, below LinTS. At 20\% it falls to 84.8\%, below the Zero Router. We keep it out of the bandit ranking because it is allowed more than one model call per query.
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Policy & Reward & 95\% CI & \% sup. & Cost (\$) & Regret & Oracle \% \\
+\midrule
+Per-query oracle & 0.8659 & $[0.860, 0.872]$ & 139.7 & 1.44e-04 & 0 & 100.0 \\
+Cascade (perfect judge) & 0.6556 & $[0.629, 0.681]$ & 105.8 & 8.36e-04 & 5163 & 88.5 \\
+Supervised (full info) & 0.6197 & $[0.608, 0.631]$ & 100.0 & 2.37e-04 & 6366 & 16.5 \\
+LinTS & 0.6148 & $[0.603, 0.626]$ & 99.2 & 1.67e-04 & 6502 & 15.7 \\
+Discounted LinUCB & 0.6082 & $[0.596, 0.620]$ & 98.1 & 1.61e-04 & 6646 & 17.2 \\
+LinUCB & 0.5966 & $[0.585, 0.608]$ & 96.3 & 1.64e-04 & 6900 & 14.6 \\
+Cascade (10\% error) & 0.5941 & $[0.574, 0.613]$ & 95.9 & 4.97e-04 & 6698 & 67.2 \\
+$\epsilon$-greedy & 0.5822 & $[0.570, 0.594]$ & 93.9 & 2.57e-04 & 7382 & 14.8 \\
+PILOT-style & 0.5796 & $[0.568, 0.591]$ & 93.5 & 1.38e-04 & 7322 & 19.7 \\
+Zero Router & 0.5403 & $[0.528, 0.552]$ & 87.2 & 1.52e-04 & 8229 & 17.2 \\
+Cascade (20\% error) & 0.5257 & $[0.510, 0.541]$ & 84.8 & 3.23e-04 & 8612 & 51.7 \\
+Always cheapest & 0.2910 & $[0.280, 0.302]$ & 47.0 & 4.55e-05 & 14544 & 32.1 \\
+Random & 0.2867 & $[0.270, 0.303]$ & 46.3 & 8.13e-04 & 14759 & 9.1 \\
+Always premium & $-0.1501$ & $[-0.179, -0.123]$ & $-24.2$ & 3.26e-03 & 25801 & 1.8 \\
+\bottomrule
+\end{tabular}}
+\caption{Stationary routing on the full release at $\lam=10$. Reward, its interval, percent of the supervised router, and cost are the held-out replay. Regret and oracle match are the 25{,}491-round stream. Means over five seeds.}
+\label{tab:rq1}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{fig4_rq1_frontier_regret.png}
+\caption{Full release. (a) Cost-quality frontier as $\lam$ varies. (b) Cumulative regret at $\lam=10$. The supervised router and the linear bandits are close. Always using GPT-4 has the highest regret under this reward.}
+\label{fig:rq1}
+\end{figure}
+
+On RouteLLM's summary metrics the supervised router leads the learned policies (APGR $0.847$), and LinTS is next ($0.812$). The PILOT-style cap has the lowest CPT among learned policies ($\$1.05\times 10^{-4}$) and an APGR of $0.657$, near the Zero Router. The cap spends less, and the quality gap it recovers drops with the spend. A decision is cheap next to a model call. LinUCB's median selection time is $0.039$\,ms, and the supervised router's is $0.94$\,ms.
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrr}
+\toprule
+Policy & APGR & CPT (\$) \\
+\midrule
+Oracle & 1.254 & 9.71e-05 \\
+Cascade, perfect & 1.239 & 8.36e-04 \\
+Always premium & 1.000 & 3.26e-03 \\
+Cascade, 10\% err. & 0.907 & 4.97e-04 \\
+Supervised & 0.847 & 1.40e-04 \\
+LinTS & 0.812 & 1.27e-04 \\
+$\epsilon$-greedy & 0.790 & 1.93e-04 \\
+LinUCB & 0.769 & 1.21e-04 \\
+Disc.\ LinUCB & 0.753 & 1.22e-04 \\
+Cascade, 20\% err. & 0.659 & 3.23e-04 \\
+PILOT-style & 0.657 & 1.05e-04 \\
+Zero Router & 0.583 & 1.34e-04 \\
+Random & 0.451 & n/a \\
+Always cheapest & 0.000 & n/a \\
+\bottomrule
+\end{tabular}
+\caption{APGR is mean PGR over the $\lam$ grid (Equation~\ref{eq:pgr}). CPT is the smallest mean dollar cost on that grid whose PGR reaches $0.5$. n/a means the curve never reaches $0.5$.}
+\label{tab:apgr}
+\end{table}
+
+\subsection{Adapt when models change}
+\label{sec:rq2}
+
+Each run applies one shift at the midpoint. Table~\ref{tab:rq2} is extra regret on the full release. Figure~\ref{fig:rq2} is the same runs as reward lost after the shift. The checked-in shift file has the frozen supervised router, LinUCB, discounted LinUCB, and $\epsilon$-greedy. LinTS and the PILOT-style router are in the stationary table and in the 5{,}000-prompt shift run, and they are absent from \texttt{results/full/rq2.csv}.
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrr}
+\toprule
+Policy & S1 & S2 & S3 & S4 \\
+\midrule
+Supervised & $0$ & $901$ & $-1$ & $3663$ \\
+ & $\pm 0$ & $\pm 6$ & $\pm 51$ & $\pm 37$ \\
+LinUCB & $49$ & $951$ & $133$ & $2759$ \\
+ & $\pm 521$ & $\pm 683$ & $\pm 607$ & $\pm 2538$ \\
+D-LinUCB & $427$ & $885$ & $385$ & $1287$ \\
+ & $\pm 416$ & $\pm 302$ & $\pm 574$ & $\pm 537$ \\
+$\epsilon$-greedy & $1$ & $898$ & $-20$ & $1881$ \\
+ & $\pm 47$ & $\pm 120$ & $\pm 78$ & $\pm 157$ \\
+\bottomrule
+\end{tabular}
+\caption{Extra regret on the full release, mean $\pm$ sample standard deviation over five seeds. Lower is better. From \texttt{results/full/rq2.csv}.}
+\label{tab:rq2}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{fig5_rq2_shifts.png}
+\caption{Full release. Reward lost after the shift, relative to the second half of an unshifted stream. S4 is where the policies separate. Discounted LinUCB loses about $0.12$. The frozen router loses about $0.30$.}
+\label{fig:rq2}
+\end{figure}
+
+On the 5{,}000-prompt sample the stream is shorter, so the totals are smaller. Under silent degradation, discounted LinUCB added 128 and the frozen router added 339, a 62\% reduction. On the full release the same comparison is 1{,}287 against 3{,}663, a 65\% reduction. $\epsilon$-greedy keeps a random draw on every round and also beats the frozen router on S4 ($1{,}881\pm 157$). LinUCB's mean on S4 is $2{,}759$, below the frozen router's $3{,}663$, and the standard deviation is $2{,}538$, wide enough that two seeds can reorder them. Once LinUCB's bonus shrinks it mostly stops trying other arms, and some seeds never notice that Yi-34B has started failing. Discounted LinUCB and $\epsilon$-greedy both move traffic off that model.
+
+On S3, the query-mix shift, the frozen router's extra regret is $-1\pm 51$. Discounted LinUCB is worse there, and the seed spread is wide. When the model changes, the routers that keep updating lose less. When the queries change, the frozen router still has the smallest extra regret.
+
+S2 multiplies Yi-34B's price by five and costs every policy about $900$ extra regret. The gaps between policies sit inside the bandits' seed noise. The supervised router's loss is tight ($901\pm 6$) because the fit never moves. It keeps choosing Yi-34B at the old price and pays the new one. S1 adds a model the frozen router is not allowed to use, so its extra regret is $0$. The bandits' S1 differences are smaller than their seed noise. Section~\ref{sec:onboard} measures the same event as an onboarding failure. The frozen router never selects the new model, so the arrival does not change its regret, and it also never collects that model's reward.
+
+\subsection{Logs cannot rank routers unless they explore}
+\label{sec:rq3}
+
+IPS, SNIPS, and doubly robust estimation are scored against the simulator's true policy value. The targets are LinUCB, the supervised router, and always-cheapest. The loggers are uniform, $\epsilon$-greedy with $\epsilon=0.3$, and $\epsilon$-greedy with $\epsilon=0.1$. LinUCB cannot supply these logs. Its choice is deterministic, every propensity is $1$, and IPS is undefined, so the logger is a separate randomized policy.
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrr}
+\toprule
+Logger & Est. & Bias & RMSE & $\min p$ \\
+\midrule
+Uniform & DR & $+0.002$ & 0.009 & 0.091 \\
+ & IPS & $+0.005$ & 0.013 & 0.091 \\
+ & SNIPS & $+0.003$ & 0.009 & 0.091 \\
+\addlinespace
+$\epsilon=0.3$ & DR & $-0.000$ & 0.010 & 0.027 \\
+ & IPS & $+0.001$ & 0.016 & 0.027 \\
+ & SNIPS & $-0.002$ & 0.010 & 0.027 \\
+\addlinespace
+$\epsilon=0.1$ & DR & $-0.001$ & 0.022 & 0.009 \\
+ & IPS & $-0.008$ & 0.030 & 0.009 \\
+ & SNIPS & $+0.003$ & 0.024 & 0.009 \\
+\bottomrule
+\end{tabular}
+\caption{Off-policy error on the full release, pooled over three targets and five seeds. $\min p$ is the smallest logged selection probability.}
+\label{tab:rq3}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{fig6_rq3_ope.png}
+\caption{Full release. (a) Mean bias stays near zero for SNIPS and DR. IPS bias grows as the logger gets greedier. (b) RMSE roughly doubles from uniform logging to $\epsilon=0.1$.}
+\label{fig:rq3}
+\end{figure}
+
+Under uniform logging all three estimators have bias near zero, and IPS RMSE is $0.013$. At $\epsilon=0.1$ the smallest propensity falls from $0.091$ to $0.009$, IPS RMSE rises to $0.030$ (about $2.3\times$), and SNIPS and DR rise to $0.024$ and $0.022$. SNIPS has the lower error of the two on these logs. The reward model inside the doubly robust estimator is a linear fit on the logged rows, and that fit is a poor match to this reward.
+
+On the 5{,}000-prompt sample the same pattern had larger errors, an IPS RMSE of $0.110$ at $\epsilon=0.1$ and an error of $0.07$ to $0.09$ on the bandit targets, about four times the reward gap between those bandits. The full release cuts the absolute error. The held-out gap between LinTS and LinUCB is $0.018$, and an RMSE of $0.02$ to $0.03$ is about that large. Logs from a logger that is already greedy will not separate the routers in Table~\ref{tab:rq1}.
+
+\subsection{A new model needs a fair start}
+\label{sec:onboard}
+
+The onboarding numbers are from the 5{,}000-prompt sample. We did not recompute them for the full release, and \texttt{results/full} does not contain this table.
+
+LinUCB starts a new arm at predicted reward zero. Models it already knows earn about $0.5$, and the exploration bonus on the new arm is about $0.36$, so the new arm loses the comparison. Yi-34B receives 35\% of traffic when it is in the pool from the first round and $0.1\%$ when it arrives at the midpoint. Starting it at the average of the known models, minus its known price, saves $119$ regret against unmodified LinUCB, is better for 9 of the 11 newcomers, and recovers 83\% of the new model's value where the zero prior recovers 19\%. A price-aware probe budget is close, at $+107$. Fixed probes ($-384$) and forced traffic ($-542$) add regret. Ignoring the new model is about a wash ($-8$).
+
+\subsection{Feature width}
+\label{sec:ablation}
+
+Before the full run we compared TF-IDF and multilingual MiniLM at widths 32, 64, and 128 on the 5{,}000-prompt sample, five seeds, $\lam=10$. For the supervised router, TF-IDF is higher at every width, and width barely moves the number. For LinUCB, TF-IDF at width 32 ($0.621$) and MiniLM at width 32 ($0.623$) are tied, and both get worse at width 128 ($0.600$ and $0.583$). We froze TF-IDF at $d=32$. The proposal flagged that a linear bandit can get worse as the feature width grows, and that is what the LinUCB column does. The supervised scores at TF-IDF widths 32, 64, and 128 are $0.633$, $0.635$, and $0.631$.
+
+\section{Implementation Tools}
+\label{sec:tools}
+
+The source is \url{https://github.com/AmeyHengle/MSML635-Project}. RouterBench is the Hugging Face release \texttt{withmartian/routerbench}, file \texttt{routerbench\_0shot.pkl}. A 5{,}000-prompt parquet ships in the repository so the sample study runs without that download. Python 3.12 is pinned and installed with \texttt{uv}. The core package depends on NumPy, scikit-learn, pandas, PyArrow, Matplotlib, and PyYAML. Sentence-transformers and PyTorch are an optional extra used only for the MiniLM ablation. Policies, the simulator, and the OPE estimators are our implementations. \texttt{pytest} and \texttt{ruff} run in GitHub Actions.
+
+\begin{center}\footnotesize
+\begin{tabular}{@{}l@{}}
+\texttt{uv sync --extra dev}\\
+\texttt{uv run pytest -q}\\
+\texttt{uv run python experiments/run\_final.py}\\
+\texttt{\quad --source full}
+\end{tabular}
+\end{center}
+
+The package is \texttt{src/router\_bandit/} (data, simulator and shifts, policies, baselines, evaluation, logs, onboarding). Experiments, tables, and figures live in \texttt{experiments/}. One command reruns the tests, RQ1 to RQ3, the tables, and the figures, and it resumes if it stops. Finished cells are reused. The verification tests check reward bookkeeping, that nothing beats the oracle, LinUCB's regret on a synthetic linear bandit, and IPS against a known value.
+
+\section{Limitations and Future Scope}
+\label{sec:limits}
+
+The study replays answers that were already stored in 2024. We inject S4 ourselves, because no model in the file gets worse over time. The prices are from that same release. We compare methods with each other. A dollar cost in these tables is a RouterBench price, and we would not quote it for a current API. A run against current models, with live prices and latency, is the measurement we have not done.
+
+The oracle's reward is about 40\% above the best learned router. Width 128 made the linear bandits worse, so a wider TF-IDF vector is the wrong next step. The features have to carry query difficulty in a small number of dimensions, or the policy has to leave the linear model. We did not run a neural bandit.
+
+$\lam=10$ is one operating point. Someone who loses more from a wrong answer than from a few cents of cost wants a different weight, and a real budget is a cap on total spend across queries. The PILOT-style cap is the piece of that we implemented. The knapsack constraint from Panda et al.\ is still open.
+
+We used one forgetting rate, $\gamma=0.9995$. It is enough to produce the S4 gap. The S1 and S2 differences between bandits sit inside seed noise on the full release, so a change detector, a tuned $\gamma$, or more seeds would be what tightens those two shifts. The onboarding table is still the 5{,}000-prompt run. It needs a full-release rerun before we cite it as a final number. LinTS and the PILOT-style router are missing from the full-release shift file for the same reason. They are in the stationary table only.
+
+Doubly robust estimation stayed behind SNIPS. The reward model fit on the logged rows is linear, and it is a poor fit. DR should pull ahead once that model is better and is still fit only on logged rows. We did not get that fit.
+
+The same failure shows up in two tables. On S4, LinUCB's seed standard deviation is $2{,}538$ because some seeds never leave the degraded model. On the $\epsilon=0.1$ logs, RMSE is $0.02$ to $0.03$, about the held-out gap between LinTS and LinUCB ($0.018$). Once a router stops drawing other arms, it stops learning which model failed, and the logs stop being enough to rank the ones that remain.
+
+\section{AI Usage}
+\label{sec:ai}
+
+We used AI in four places, and we checked the outputs against the code and the result files.
+
+Code review and debugging. That includes the discounted LinUCB clock. The first update only forgot the arm that had just been pulled, and the review caught that an idle arm kept its pre-shift weight.
+
+Figure code. The cost-quality plots, the shift bars, and the off-policy panels were formatted so the same policies use the same colors across the report.
+
+Background runs. We left training and evaluation jobs running while we worked on other parts of the project. After one full-release pass, Cursor pushed the commit \texttt{results: run RQ1-RQ3 on the full RouterBench 0-shot release} without a separate ask. The commit is on the repository, co-authored by Cursor, and the full-release tables in Section~\ref{sec:eval} are the numbers that commit recorded.
+
+Research. We used AI to gather the papers and the metric definitions in Section~\ref{sec:related} (RouterBench, RouteLLM's APGR and CPT, LinUCB, LinTS, discounted linear bandits, doubly robust estimation, PILOT, BaRP, and ParetoBandit) and then checked the claims we kept against the PDFs and against our own runs.
+
+\begin{thebibliography}{99}\small
+\bibitem[Agrawal and Goyal(2013)]{agrawal2013thompson}
+S.~Agrawal and N.~Goyal.
+Thompson sampling for contextual bandits with linear payoffs.
+\textit{ICML}, 2013.
+
+\bibitem[Chen et al.(2023)]{chen2023frugalgpt}
+L.~Chen, M.~Zaharia, and J.~Zou.
+FrugalGPT: How to use large language models while reducing cost and improving performance.
+\textit{arXiv:2305.05176}, 2023.
+
+\bibitem[Dud\'ik et al.(2011)]{dudik2011doubly}
+M.~Dud\'ik, J.~Langford, and L.~Li.
+Doubly robust policy evaluation and learning.
+\textit{ICML}, 2011.
+
+\bibitem[Hu et al.(2024)]{hu2024routerbench}
+Q.~J.~Hu, J.~Bieker, X.~Li, N.~Jiang, B.~Keigwin, G.~Ranganath, K.~Keutzer, and S.~K.~Upadhyay.
+RouterBench: A benchmark for multi-LLM routing system.
+\textit{arXiv:2403.12031}, 2024.
+
+\bibitem[Li et al.(2010)]{li2010contextual}
+L.~Li, W.~Chu, J.~Langford, and R.~E. Schapire.
+A contextual-bandit approach to personalized news article recommendation.
+\textit{WWW}, 2010.
+
+\bibitem[Lu et al.(2026)]{lu2026routerarena}
+Y.~Lu et al.
+RouterArena: An open platform for comprehensive comparison of LLM routers.
+\textit{ICLR}, 2026.
+
+\bibitem[Ong et al.(2025)]{ong2025routellm}
+I.~Ong, A.~Almahairi, V.~Wu, W.-L.~Chiang, T.~Wu, J.~E. Gonzalez, M.~W. Kadous, and I.~Stoica.
+RouteLLM: Learning to route LLMs with preference data.
+\textit{ICLR}, 2025.
+
+\bibitem[Panda et al.(2025)]{panda2025adaptive}
+P.~Panda, R.~Magazine, C.~Devaguptapu, S.~Takemori, and V.~Sharma.
+Adaptive LLM routing under budget constraints.
+\textit{Findings of EMNLP}, 2025.
+
+\bibitem[Russac et al.(2019)]{russac2019weighted}
+Y.~Russac, C.~Vernade, and O.~Capp\'e.
+Weighted linear bandits for non-stationary environments.
+\textit{NeurIPS}, 2019.
+
+\bibitem[Saito et al.(2021)]{saito2021open}
+Y.~Saito, S.~Aihara, M.~Matsutani, and Y.~Narita.
+Open bandit dataset and pipeline: Towards realistic and reproducible off-policy evaluation.
+\textit{NeurIPS Datasets and Benchmarks}, 2021.
+
+\bibitem[Taberner-Miller(2026)]{taberner2026pareto}
+A.~Taberner-Miller.
+ParetoBandit: Budget-paced adaptive routing for non-stationary LLM serving.
+\textit{arXiv:2604.00136}, 2026.
+
+\bibitem[Wei et al.(2025)]{wei2025bandit}
+W.~Wei et al.
+Learning to route LLMs from bandit feedback: One policy, many trade-offs.
+\textit{arXiv:2510.07429}, 2025.
+\end{thebibliography}
+
+\end{document}
