@@ -1,0 +1,12 @@
+{
+  "metrics": "heldout-ci,recovery-v2,apgr,select-latency,shift-calibration,baselines-v1,per-round-discount,all-bandits",
+  "rows": 270,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "created_utc": "2026-12-07T20:20:35+00:00"
+}

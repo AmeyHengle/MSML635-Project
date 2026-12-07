@@ -1,0 +1,27 @@
+\begin{tabular}{llrrrrrr}
+\toprule
+Strategy & Family & Saved (net) & Wins & Captured (net) & Share & Never tried & Probe cost \\
+\midrule
+ignore & reference & -8.2 & 7/11 & 0.00 & 0.000 & 100\% & 0.0 \\
+zero & reference & +0.0 & 0/11 & 0.05 & 0.024 & 0\% & 0.0 \\
+informed & reference & -13067.5 & 1/11 & -1.05 & 0.151 & 2\% & 1274.9 \\
+optimistic & prior & +656.2 & 5/11 & 0.76 & 0.103 & 0\% & 0.0 \\
+pooled-bandit & prior & -78.2 & 5/11 & 0.09 & 0.029 & 27\% & 0.0 \\
+pooled-calibration & prior & +633.1 & 6/11 & 0.66 & 0.095 & 27\% & 0.0 \\
+meta-price-bandit & prior & -41.9 & 6/11 & 0.05 & 0.025 & 24\% & 0.0 \\
+meta-price-calibration & prior & +490.6 & 6/11 & 0.54 & 0.086 & 27\% & 0.0 \\
+meta-card-bandit & prior & +237.3 & 6/11 & 0.20 & 0.026 & 24\% & 0.0 \\
+meta-card-calibration & prior & +687.8 & 6/11 & 0.71 & 0.102 & 27\% & 0.0 \\
+probe-25 & probe count & +802.7 & 5/11 & 0.76 & 0.092 & 0\% & 5.4 \\
+probe-50 & probe count & +893.7 & 5/11 & 0.86 & 0.093 & 0\% & 11.5 \\
+probe-100 & probe count & +765.1 & 5/11 & 0.88 & 0.110 & 0\% & 22.5 \\
+probe-200 & probe count & +368.0 & 3/11 & 0.82 & 0.125 & 0\% & 46.2 \\
+meta-price-calibration+probe-25 & prior + probes & +793.7 & 5/11 & 0.85 & 0.116 & 16\% & 5.4 \\
+budget-1 & probe budget & +875.3 & 6/11 & 0.76 & 0.094 & 0\% & 0.8 \\
+budget-3 & probe budget & +813.7 & 5/11 & 0.81 & 0.099 & 5\% & 3.0 \\
+budget-10 & probe budget & +891.5 & 5/11 & 0.83 & 0.124 & 0\% & 9.9 \\
+pooled-bandit+budget-3 & prior + probes & +654.9 & 5/11 & 0.77 & 0.100 & 27\% & 3.0 \\
+forced-50 & forced pulls & +627.7 & 5/11 & 0.78 & 0.102 & 0\% & 0.0 \\
+forced-200 & forced pulls & +40.4 & 3/11 & 0.74 & 0.133 & 0\% & 0.0 \\
+\bottomrule
+\end{tabular}

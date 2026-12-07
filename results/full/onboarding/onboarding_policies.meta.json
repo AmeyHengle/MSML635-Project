@@ -1,0 +1,13 @@
+{
+  "version": "onboarding-v1",
+  "config": "configs/onboarding_policies.yaml",
+  "config_text": "# Onboarding ablation: does the cold-start problem, and its fix, depend on the\n# inner policy? The main study (configs/onboarding.yaml) uses LinUCB. This one\n# repeats a reduced set of strategies with every linear policy.\n#\n# Run:     uv run python experiments/run_onboarding.py --config configs/onboarding_policies.yaml\n# Report:  uv run python experiments/onboarding_report.py --config configs/onboarding_policies.yaml\n# Or as part of the pipeline: experiments/run_final.py --ablations\n#\n# Settings not listed here take the same defaults as the main study.\n\nlambda: null\nseeds: null\narrival: 0.5\nhorizon: null\nwindows: [250, 1000, 4000]\nbins: 20\nnewcomers: all\ncards: configs/model_cards.yaml\n\n# LinUCB is repeated so this study stands alone; its runs are shared with the\n# main study through the cache whenever the strategy settings match.\npolicies:\n  - {kind: linucb, alpha: 0.3}\n  - {kind: lints, v: 0.2}\n  - {kind: eps-greedy, epsilon: 0.1}\n  - {kind: d-linucb, alpha: 0.3, gamma: 0.9995}\n\n# The references, the best prior, the best probe budget, and one of each\n# losing family, so a reversal under another policy would show.\nstrategies:\n  - {name: ignore, ignore: true}\n  - {name: zero}\n  - {name: informed, probes: all}\n  - {name: optimistic, prior: optimistic, strength: 1}\n  - {name: \"pooled-{source}\", prior: attributes, attributes: [const], source: [bandit]}\n  - {name: \"budget-{probe_budget}\", probe_budget: [1]}\n  - {name: \"probe-{probes}\", probes: [25]}\n  - {name: \"forced-{forced}\", forced: [50]}\n",
+  "source": "full",
+  "filters": {
+    "newcomers": null,
+    "strategies": null,
+    "seeds": null
+  },
+  "rows": 1760,
+  "created_utc": "2026-12-07T20:43:24+00:00"
+}
