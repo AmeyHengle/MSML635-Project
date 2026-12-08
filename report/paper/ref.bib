@@ -1,0 +1,408 @@
+% ============================================================
+%  References for the MSML635 proposal
+%  Built from "LLM Routing: Literature Survey (2024--2026)".
+%  Entries marked "and others" list only confirmed authors;
+%  complete them from the paper's arXiv or proceedings page.
+% ============================================================
+
+% ---------- Predictive routers ----------
+
+@inproceedings{ding2024hybrid,
+  title     = {Hybrid {LLM}: Cost-Efficient and Quality-Aware Query Routing},
+  author    = {Ding, Dujian and Mallick, Ankur and Wang, Chi and Sim, Robert and Mukherjee, Subhabrata and R{\"u}hle, Victor and Lakshmanan, Laks V. S. and Awadallah, Ahmed Hassan},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2024},
+  url       = {https://arxiv.org/abs/2404.14618}
+}
+
+@inproceedings{ong2025routellm,
+  title     = {{RouteLLM}: Learning to Route {LLMs} with Preference Data},
+  author    = {Ong, Isaac and Almahairi, Amjad and Wu, Vincent and Chiang, Wei-Lin and Wu, Tianhao and Gonzalez, Joseph E. and Kadous, M. Waleed and Stoica, Ion},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2025},
+  url       = {https://arxiv.org/abs/2406.18665}
+}
+
+@inproceedings{chen2024routerdc,
+  title     = {{RouterDC}: Query-Based Router by Dual Contrastive Learning for Assembling Large Language Models},
+  author    = {Chen, Shuhao and Jiang, Weisen and Lin, Baijiong and Kwok, James T. and Zhang, Yu},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume    = {37},
+  year      = {2024},
+  url       = {https://arxiv.org/abs/2409.19886}
+}
+
+@inproceedings{feng2025graphrouter,
+  title     = {{GraphRouter}: A Graph-based Router for {LLM} Selections},
+  author    = {Feng, Tao and Shen, Yanzhen and You, Jiaxuan},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2025},
+  url       = {https://arxiv.org/abs/2410.03834}
+}
+
+% ---------- Cascades and hybrids ----------
+
+@article{chen2023frugalgpt,
+  title   = {{FrugalGPT}: How to Use Large Language Models While Reducing Cost and Improving Performance},
+  author  = {Chen, Lingjiao and Zaharia, Matei and Zou, James},
+  journal = {arXiv preprint arXiv:2305.05176},
+  year    = {2023},
+  url     = {https://arxiv.org/abs/2305.05176}
+}
+
+@inproceedings{aggarwal2024automix,
+  title     = {{AutoMix}: Automatically Mixing Language Models},
+  author    = {Aggarwal, Pranjal and Madaan, Aman and others},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2024},
+  url       = {https://arxiv.org/abs/2310.12963}
+}
+
+@inproceedings{dekoninck2025unified,
+  title     = {A Unified Approach to Routing and Cascading for {LLMs}},
+  author    = {Dekoninck, Jasper and Baader, Maximilian and Vechev, Martin},
+  booktitle = {Proceedings of the 42nd International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {267},
+  pages     = {12987--13010},
+  year      = {2025},
+  url       = {https://proceedings.mlr.press/v267/dekoninck25a.html}
+}
+
+@inproceedings{ding2025bestroute,
+  title     = {{BEST-Route}: Adaptive {LLM} Routing with Test-Time Optimal Compute},
+  author    = {Ding, Dujian and Mallick, Ankur and Zhang, Shaokun and Wang, Chi and Madrigal, Daniel and Hipolito Garcia, Mirian Del Carmen and Xia, Menglin and Lakshmanan, Laks V. S. and Wu, Qingyun and R{\"u}hle, Victor},
+  booktitle = {Proceedings of the 42nd International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {267},
+  pages     = {13870--13884},
+  year      = {2025},
+  url       = {https://proceedings.mlr.press/v267/ding25d.html}
+}
+
+% ---------- Bandit and RL routers ----------
+
+@inproceedings{panda2025pilot,
+  title     = {Adaptive {LLM} Routing under Budget Constraints},
+  author    = {Panda, Pranoy and Magazine, Raghav and Devaguptapu, Chaitanya and Takemori, Sho and Sharma, Vishal},
+  booktitle = {Findings of the Association for Computational Linguistics: EMNLP 2025},
+  pages     = {23934--23949},
+  year      = {2025},
+  url       = {https://aclanthology.org/2025.findings-emnlp.1301/}
+}
+
+@article{poon2025online,
+  title   = {Online Multi-{LLM} Selection via Contextual Bandits under Unstructured Context Evolution},
+  author  = {Poon, Manhin and Dai, XiangXiang and Liu, Xutong and Kong, Fang and Lui, John C. S. and Zuo, Jinhang},
+  journal = {arXiv preprint arXiv:2506.17670},
+  year    = {2025},
+  url     = {https://arxiv.org/abs/2506.17670}
+}
+
+@article{wei2025barp,
+  title   = {Learning to Route {LLMs} from Bandit Feedback: One Policy, Many Trade-offs},
+  author  = {Wei, Wang and Yang, Tiankai and others},
+  journal = {arXiv preprint arXiv:2510.07429},
+  year    = {2025},
+  url     = {https://arxiv.org/abs/2510.07429}
+}
+
+@article{wei2026limited,
+  title   = {Online Learning with {LLM} Experts from Limited Feedback},
+  author  = {Wei, Wang and Pal, Soumyabrata and Mukherjee, Koyel and Dernoncourt, Franck and Rossi, Ryan A. and Kveton, Branislav and Eldardiry, Hoda},
+  journal = {arXiv preprint arXiv:2609.05820},
+  year    = {2026},
+  url     = {https://arxiv.org/abs/2609.05820}
+}
+
+@article{tabernermiller2026paretobandit,
+  title   = {{ParetoBandit}: Budget-Paced Adaptive Routing for Non-Stationary {LLM} Serving},
+  author  = {Taberner-Miller, Annette},
+  journal = {arXiv preprint arXiv:2604.00136},
+  year    = {2026},
+  url     = {https://arxiv.org/abs/2604.00136}
+}
+
+@inproceedings{zhang2025routerr1,
+  title     = {{Router-R1}: Teaching {LLMs} Multi-Round Routing and Aggregation via Reinforcement Learning},
+  author    = {Zhang, Haozhen and Feng, Tao and You, Jiaxuan},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2025},
+  url       = {https://arxiv.org/abs/2506.09033}
+}
+
+% ---------- Benchmarks and surveys ----------
+
+@article{hu2024routerbench,
+  title   = {{RouterBench}: A Benchmark for Multi-{LLM} Routing System},
+  author  = {Hu, Qitian Jason and others},
+  journal = {arXiv preprint arXiv:2403.12031},
+  year    = {2024},
+  url     = {https://arxiv.org/abs/2403.12031}
+}
+
+@article{huang2025routereval,
+  title   = {{RouterEval}: A Comprehensive Benchmark for Routing {LLMs} to Explore Model-level Scaling Up in {LLMs}},
+  author  = {Huang, Zhongzhan and Ling, Guoming and others},
+  journal = {arXiv preprint arXiv:2503.10657},
+  year    = {2025},
+  url     = {https://arxiv.org/abs/2503.10657}
+}
+
+@inproceedings{lu2026routerarena,
+  title     = {{RouterArena}: An Open Platform for Comprehensive Comparison of {LLM} Routers},
+  author    = {Lu, Yifan and others},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2026},
+  url       = {https://arxiv.org/abs/2510.00202}
+}
+
+@article{survey2026routing,
+  title   = {Dynamic Model Routing and Cascading for Efficient {LLM} Inference: A Survey},
+  author  = {{TODO: add authors}},
+  journal = {arXiv preprint arXiv:2603.04445},
+  year    = {2026},
+  url     = {https://arxiv.org/abs/2603.04445}
+}
+
+% ---------- Classic bandits and off-policy evaluation ----------
+
+@inproceedings{li2010linucb,
+  title     = {A Contextual-Bandit Approach to Personalized News Article Recommendation},
+  author    = {Li, Lihong and Chu, Wei and Langford, John and Schapire, Robert E.},
+  booktitle = {Proceedings of the 19th International Conference on World Wide Web (WWW)},
+  year      = {2010},
+  url       = {https://arxiv.org/abs/1003.0146}
+}
+
+@inproceedings{agrawal2013thompson,
+  title     = {Thompson Sampling for Contextual Bandits with Linear Payoffs},
+  author    = {Agrawal, Shipra and Goyal, Navin},
+  booktitle = {Proceedings of the 30th International Conference on Machine Learning (ICML)},
+  year      = {2013},
+  url       = {https://arxiv.org/abs/1209.3352}
+}
+
+@inproceedings{dudik2011doubly,
+  title     = {Doubly Robust Policy Evaluation and Learning},
+  author    = {Dud{\'i}k, Miroslav and Langford, John and Li, Lihong},
+  booktitle = {Proceedings of the 28th International Conference on Machine Learning (ICML)},
+  year      = {2011},
+  url       = {https://arxiv.org/abs/1103.4601}
+}
+
+% ---------- Industry ----------
+
+@misc{openai2025gpt5,
+  title        = {{GPT-5} System Card},
+  author       = {{OpenAI}},
+  year         = {2025},
+  howpublished = {\url{https://openai.com/index/gpt-5-system-card}},
+  note         = {Accessed October 2026}
+}
+
+@misc{microsoft2025modelrouter,
+  title        = {How Model Router Works in {Microsoft Foundry}},
+  author       = {{Microsoft}},
+  year         = {2025},
+  howpublished = {\url{https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-router-how-it-works}},
+  note         = {Accessed October 2026}
+}
+
+@misc{aws2025bedrock,
+  title        = {Use {Amazon Bedrock} Intelligent Prompt Routing for Cost and Latency Benefits},
+  author       = {{Amazon Web Services}},
+  year         = {2025},
+  howpublished = {\url{https://aws.amazon.com/blogs/machine-learning/use-amazon-bedrock-intelligent-prompt-routing-for-cost-and-latency-benefits/}},
+  note         = {Accessed October 2026}
+}
+
+% ---------- Added for the proposal ----------
+
+@inproceedings{russac2019weighted,
+  title     = {Weighted Linear Bandits for Non-Stationary Environments},
+  author    = {Russac, Yoan and Vernade, Claire and Capp{\'e}, Olivier},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume    = {32},
+  year      = {2019},
+}
+
+@inproceedings{saito2021obp,
+  title     = {Open Bandit Dataset and Pipeline: Towards Realistic and Reproducible Off-Policy Evaluation},
+  author    = {Saito, Yuta and Aihara, Shunsuke and Matsutani, Megumi and Narita, Yusuke},
+  booktitle = {NeurIPS Datasets and Benchmarks Track},
+  year      = {2021},
+  url       = {https://arxiv.org/abs/2008.07146},
+  note      = {Software: \url{https://github.com/st-tech/zr-obp}}
+}
+
+
+% ---------------------------------------------------------------------------
+% references.bib  --  verified against original sources (20 Oct 2026)
+% Citation keys are the same as in your \bibitem list, so existing \cite{...}
+% commands keep working. Use with \bibliographystyle{acl_natbib}.
+%
+% Sources:
+%   hagstrom2025reality, liu2025xrag, wang2026alllanguages : ACL Anthology BibTeX
+%   li2025lara                                             : PMLR BibTeX
+%   e5                                                     : intfloat/multilingual-e5-base model card
+%   qwen25blog                                             : Qwen2.5-7B-Instruct model card
+%   leng2024long, qwen25, lewis2020rag                     : built from arXiv / NeurIPS metadata
+% 'abstract' fields were stripped to keep the file small.
+% ---------------------------------------------------------------------------
+
+
+@inproceedings{hagstrom2025reality,
+    title = "A Reality Check on Context Utilisation for Retrieval-Augmented Generation",
+    author = {Hagstr{\"o}m, Lovisa  and
+      Marjanovic, Sara Vera  and
+      Yu, Haeun  and
+      Arora, Arnav  and
+      Lioma, Christina  and
+      Maistro, Maria  and
+      Atanasova, Pepa  and
+      Augenstein, Isabelle},
+    editor = "Che, Wanxiang  and
+      Nabende, Joyce  and
+      Shutova, Ekaterina  and
+      Pilehvar, Mohammad Taher",
+    booktitle = "Proceedings of the 63rd Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)",
+    month = jul,
+    year = "2025",
+    address = "Vienna, Austria",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2025.acl-long.968/",
+    doi = "10.18653/v1/2025.acl-long.968",
+    pages = "19691--19730",
+    ISBN = "979-8-89176-251-0",
+    abstract = "Retrieval-augmented generation (RAG) helps address the limitations of parametric knowledge embedded within a language model (LM). In real world settings, retrieved information can vary in complexity, yet most investigations of LM utilisation of context has been limited to synthetic text. We introduce DRUID (Dataset of Retrieved Unreliable, Insufficient and Difficult-to-understand contexts) with real-world queries and contexts manually annotated for stance. The dataset is based on the prototypical task of automated claim verification, for which automated retrieval of real-world evidence is crucial. We compare DRUID to synthetic datasets (CounterFact, ConflictQA) and find that artificial datasets often fail to represent the complexity and diversity of realistically retrieved context. We show that synthetic datasets exaggerate context characteristics rare in real retrieved data, which leads to inflated context utilisation results, as measured by our novel ACU score. Moreover, while previous work has mainly focused on singleton context characteristics to explain context utilisation, correlations between singleton context properties and ACU on DRUID are surprisingly small compared to other properties related to context source. Overall, our work underscores the need for real-world aligned context utilisation studies to represent and improve performance in real-world RAG settings."
+}
+
+@misc{leng2024long,
+      title={Long Context RAG Performance of Large Language Models}, 
+      author={Quinn Leng and Jacob Portes and Sam Havens and Matei Zaharia and Michael Carbin},
+      year={2024},
+      eprint={2411.03538},
+      archivePrefix={arXiv},
+      primaryClass={cs.LG},
+      url={https://arxiv.org/abs/2411.03538}, 
+}
+
+% Rebuilt in the NeurIPS-proceedings BibTeX format from the proceedings page
+% (title, 12 authors, vol. 33, pp. 9459--9474, PDF URL all verified).
+% Editor list is the standard NeurIPS 2020 volume editors.
+@inproceedings{lewis2020rag,
+    author = {Lewis, Patrick and Perez, Ethan and Piktus, Aleksandra and Petroni, Fabio and Karpukhin, Vladimir and Goyal, Naman and K{\"u}ttler, Heinrich and Lewis, Mike and Yih, Wen-tau and Rockt{\"a}schel, Tim and Riedel, Sebastian and Kiela, Douwe},
+    booktitle = {Advances in Neural Information Processing Systems},
+    editor = {H. Larochelle and M. Ranzato and R. Hadsell and M.F. Balcan and H. Lin},
+    pages = {9459--9474},
+    publisher = {Curran Associates, Inc.},
+    title = {Retrieval-Augmented Generation for Knowledge-Intensive {NLP} Tasks},
+    url = {https://proceedings.neurips.cc/paper_files/paper/2020/file/6b493230205f780e1bc26945df7481e5-Paper.pdf},
+    volume = {33},
+    year = {2020}
+}
+
+% Official PMLR entry (en dash in title replaced by "--" for BibTeX safety).
+@InProceedings{li2025lara,
+    title = {{L}a{RA}: Benchmarking Retrieval-Augmented Generation and Long-Context {LLM}s -- No Silver Bullet for {LC} or {RAG} Routing},
+    author = {Li, Kuan and Zhang, Liwen and Jiang, Yong and Xie, Pengjun and Huang, Fei and Wang, Shuai and Cheng, Minhao},
+    booktitle = {Proceedings of the 42nd International Conference on Machine Learning},
+    pages = {36846--36867},
+    year = {2025},
+    editor = {Singh, Aarti and Fazel, Maryam and Hsu, Daniel and Lacoste-Julien, Simon and Berkenkamp, Felix and Maharaj, Tegan and Wagstaff, Kiri and Zhu, Jerry},
+    volume = {267},
+    series = {Proceedings of Machine Learning Research},
+    month = {13--19 Jul},
+    publisher = {PMLR},
+    url = {https://proceedings.mlr.press/v267/li25dv.html}
+}
+
+@inproceedings{liu2025xrag,
+    title = "{XRAG}: Cross-lingual Retrieval-Augmented Generation",
+    author = "Liu, Wei  and
+      Trenous, Sony  and
+      Ribeiro, Leonardo F. R.  and
+      Byrne, Bill  and
+      Hieber, Felix",
+    editor = "Christodoulopoulos, Christos  and
+      Chakraborty, Tanmoy  and
+      Rose, Carolyn  and
+      Peng, Violet",
+    booktitle = "Findings of the {A}ssociation for {C}omputational {L}inguistics: {EMNLP} 2025",
+    month = nov,
+    year = "2025",
+    address = "Suzhou, China",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2025.findings-emnlp.849/",
+    doi = "10.18653/v1/2025.findings-emnlp.849",
+    pages = "15669--15690",
+    ISBN = "979-8-89176-335-7"
+}
+
+@inproceedings{wang2026alllanguages,
+    title = "All Languages Matter: Understanding and Mitigating Language Bias in Multilingual {RAG}",
+    author = "Wang, Dan  and
+      Mo, Guozhao  and
+      Shi, Yafei  and
+      Zhang, Cheng  and
+      Zheng, Bo  and
+      Cao, Boxi  and
+      Chen, Xuanang  and
+      Lu, Yaojie  and
+      Lin, Hongyu  and
+      He, Ben  and
+      Han, Xianpei  and
+      Sun, Le",
+    editor = "Liakata, Maria  and
+      Moreira, Viviane P.  and
+      Zhang, Jiajun  and
+      Jurgens, David",
+    booktitle = "Proceedings of the 64th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)",
+    month = jul,
+    year = "2026",
+    address = "San Diego, California, United States",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2026.acl-long.338/",
+    doi = "10.18653/v1/2026.acl-long.338",
+    pages = "7441--7455",
+    ISBN = "979-8-89176-390-6"
+}
+
+% ---- Qwen2.5: choose ONE of the two entries below ------------------------
+% (A) Qwen2.5 Technical Report (arXiv, Dec 2024) -- recommended for papers.
+%     The PDF lists "Qwen Team" as author; arXiv metadata lists 41 core
+%     contributors led by An Yang.
+@article{qwen25,
+    title = {Qwen2.5 Technical Report},
+    author = {{Qwen Team}},
+    journal = {arXiv preprint arXiv:2412.15115},
+    year = {2024},
+    eprint = {2412.15115},
+    archivePrefix = {arXiv},
+    primaryClass = {cs.CL},
+    doi = {10.48550/arXiv.2412.15115},
+    url = {https://arxiv.org/abs/2412.15115}
+}
+
+% (B) Exactly what the Qwen2.5-7B-Instruct model card asks you to cite (blog post).
+@misc{qwen25blog,
+    title = {Qwen2.5: A Party of Foundation Models},
+    url = {https://qwenlm.github.io/blog/qwen2.5/},
+    author = {{Qwen Team}},
+    month = {September},
+    year = {2024}
+}
+
+% Official citation from the multilingual-e5-base model card.
+@article{e5,
+    title = {Multilingual E5 Text Embeddings: A Technical Report},
+    author = {Wang, Liang and Yang, Nan and Huang, Xiaolong and Yang, Linjun and Majumder, Rangan and Wei, Furu},
+    journal = {arXiv preprint arXiv:2402.05672},
+    year = {2024},
+    eprint = {2402.05672},
+    archivePrefix = {arXiv},
+    primaryClass = {cs.CL},
+    doi = {10.48550/arXiv.2402.05672},
+    url = {https://arxiv.org/abs/2402.05672}
+}

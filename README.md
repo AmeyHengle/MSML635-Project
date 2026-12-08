@@ -1,7 +1,7 @@
 <h1 align="center">Adaptive Model Selection for LLMs<br>Using Contextual Bandits</h1>
 
 <p align="center">
-  <a href="report/paper/MSML635_Project.pdf"><b>Paper</b></a> &nbsp;·&nbsp;
+  <a href="report/paper/final_report.pdf"><b>Paper</b></a> &nbsp;·&nbsp;
   <a href="https://ameyhengle.github.io/MSML635-Project/"><b>Live demo</b></a> &nbsp;·&nbsp;
   <a href="notebooks/reproduce.ipynb"><b>Reproduce notebook</b></a> &nbsp;·&nbsp;
   <a href="https://umd0-my.sharepoint.com/:p:/g/personal/ameyhen_umd_edu/cQqbqUN6DYenT4seVeiuzuqVEgUBF1OQVzNVzVvzs4SFYes33w"><b>Slides</b></a>
