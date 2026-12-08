@@ -72,7 +72,7 @@
 % links still appear, as text only.
 \IfFileExists{fontawesome5.sty}{\usepackage{fontawesome5}}{%
   \providecommand{\faGithub}{}\providecommand{\faPlayCircle}{}%
-  \providecommand{\faFilePowerpoint}{}}
+  \providecommand{\faFilePowerpoint}{}\providecommand{\faBook}{}}
 \newcommand{\titlelink}[3]{\href{#1}{#2\hspace{0.3em}#3}}
 \newcommand{\linksep}{\hspace{0.9em}\textcolor{black!35}{|}\hspace{0.9em}}
 \setlength\titlebox{12\baselineskip}
@@ -88,6 +88,8 @@
     \titlelink{https://github.com/AmeyHengle/MSML635-Project}{\faGithub}{Code}%
     \linksep
     \titlelink{https://ameyhengle.github.io/MSML635-Project/}{\faPlayCircle}{Live demo}%
+    \linksep
+    \titlelink{https://github.com/AmeyHengle/MSML635-Project/blob/main/notebooks/reproduce.ipynb}{\faBook}{Notebook}%
     \linksep
     \titlelink{https://umd0-my.sharepoint.com/:p:/g/personal/ameyhen_umd_edu/cQqbqUN6DYenT4seVeiuzuqVEgUBF1OQVzNVzVvzs4SFYes33w}{\faFilePowerpoint}{Slides}}
 }

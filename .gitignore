@@ -45,3 +45,6 @@ results/*/final_run.log
 # Demo build cache
 demo/.cache/
 notebooks/output/
+
+# Paper build output (the submitted copy is MSML635_Final_Paper.pdf)
+report/paper/main.pdf
