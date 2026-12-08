@@ -25,6 +25,7 @@ results/*
 !results/full/**
 results/*/cells/
 results/*/onboarding/cells/
+results/*/cited/cells/
 
 scratch/
 
@@ -40,3 +41,6 @@ scratch/
 
 # Pipeline logs
 results/*/final_run.log
+
+# Demo build cache
+demo/.cache/

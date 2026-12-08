@@ -1,0 +1,5 @@
+policy,apgr,cpt50,cpt80
+RouteLLM BERT,0.5346613226452905,0.48,0.77
+Supervised (two models),0.6696432865731463,0.26,0.6
+Oracle ranking,1.010196392785571,0.12,0.19
+Random,0.5,0.5,0.8
