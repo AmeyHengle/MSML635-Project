@@ -1,23 +1,7 @@
-% ============================================================
-%  MSML635 Final Report (ACL format)
-%  Adaptive Model Selection for LLMs Using Contextual Bandits
-%
-%  Compiler: pdfLaTeX + BibTeX (Overleaf default)
-%  Style files: acl.sty and acl_natbib.bst (official, from
-%  https://github.com/acl-org/acl-style-files)
-%  Layout: main.tex holds the preamble and the order of sections;
-%  each section is a file in sections/, macros are in macros.tex.
-%  Page budget: 8 pages of main text (through the Conclusion).
-% ============================================================
 \pdfoutput=1
 \documentclass[11pt]{article}
-
-% "preprint" = final layout with page numbers.
 \usepackage[preprint]{acl}
-
-% Slightly narrower side margins than the ACL default (2.5cm), as in the proposal
-% and the interim report.
-\geometry{left=2.0cm, right=2.0cm}
+\geometry{left=1.5cm, right=1.5cm}
 \raggedbottom
 
 \usepackage{times}
@@ -44,13 +28,10 @@
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \graphicspath{{figures/}}
 
-% ===== Cross-references (load after hyperref, which acl.sty loads) =====
 \usepackage[capitalise, noabbrev]{cleveref}
 
-% ===== Project macros =====
 \input{macros}
 
-% ===== Float placement and spacing =====
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\dbltopfraction}{0.9}
 \renewcommand{\bottomfraction}{0.8}
@@ -67,9 +48,7 @@
 \setlength{\intextsep}{6pt plus 2pt minus 2pt}
 \captionsetup{skip=3pt}
 
-% ===== Title and authors =====
-% Link icons come from fontawesome5 (included on Overleaf). Without it, the
-% links still appear, as text only.
+
 \IfFileExists{fontawesome5.sty}{\usepackage{fontawesome5}}{%
   \providecommand{\faGithub}{}\providecommand{\faPlayCircle}{}%
   \providecommand{\faFilePowerpoint}{}\providecommand{\faBook}{}}
@@ -77,8 +56,7 @@
 \newcommand{\linksep}{\hspace{0.9em}\textcolor{black!35}{|}\hspace{0.9em}}
 \setlength\titlebox{12\baselineskip}
 
-\title{Adaptive Model Selection for LLMs\\Using Contextual Bandits\\[0.45em]
-  {\normalsize\mdseries\color{black!70}MSML635 Final Report\linksep Group 13\linksep Fall 2026}}
+\title{MSML635 Project Report: \\ Adaptive Model Selection for LLMs Using Contextual Bandits}
 
 \author{
   Amey Hengle \qquad Sawyer Byrd \qquad Sujeet Madihalli \\[0.1em]
@@ -87,9 +65,9 @@
   {\small\mdseries
     \titlelink{https://github.com/AmeyHengle/MSML635-Project}{\faGithub}{Code}%
     \linksep
-    \titlelink{https://ameyhengle.github.io/MSML635-Project/}{\faPlayCircle}{Live demo}%
+    \titlelink{https://ameyhengle.github.io/MSML635-Project/}{\faPlayCircle}{Live demo (Github)}%
     \linksep
-    \titlelink{https://github.com/AmeyHengle/MSML635-Project/blob/main/notebooks/reproduce.ipynb}{\faBook}{Notebook}%
+    \titlelink{https://github.com/AmeyHengle/MSML635-Project/blob/main/notebooks/reproduce.ipynb}{\faBook}{Reproducibility notebook}%
     \linksep
     \titlelink{https://umd0-my.sharepoint.com/:p:/g/personal/ameyhen_umd_edu/cQqbqUN6DYenT4seVeiuzuqVEgUBF1OQVzNVzVvzs4SFYes33w}{\faFilePowerpoint}{Slides}}
 }
@@ -99,24 +77,18 @@
 
 \input{sections/abstract}
 \input{sections/introduction}
+\input{sections/related_work}
 \input{sections/setup}
 \input{sections/results}
 \input{sections/ablations}
 \input{sections/discussion}
-\input{sections/related_work}
 \input{sections/conclusion}
 \input{sections/limitations}
-
-% ---------- Unnumbered end matter (course sections) ----------
 \input{sections/endmatter}
 
-% ---------- References ----------
-% acl.sty (2023 and later) sets the bibliography style itself. With an older
-% acl.sty, uncomment the next line.
-% \bibliographystyle{acl_natbib}
+
 \bibliography{references}
 
-% ---------- Appendix ----------
 \clearpage
 \onecolumn
 \appendix
@@ -132,5 +104,15 @@
 \input{sections/appendix_protocol}
 \input{sections/appendix_results}
 \input{sections/appendix_reproducibility}
+
+\section*{Implementation}
+
+The project is written in Python 3.12 and managed with \texttt{uv} and a
+committed lockfile. It uses NumPy, pandas, scikit-learn
+\citep{pedregosa2011scikit} (TF-IDF, truncated SVD, ridge regression) and
+Matplotlib; the simulator, routers, onboarding strategies
+and off-policy estimators are our own implementations. $120$ tests run with
+\texttt{pytest} in GitHub Actions on every push. 
+
 
 \end{document}

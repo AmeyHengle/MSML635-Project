@@ -4,9 +4,9 @@
 \section{Reproducibility}
 \label{app:repro}
 
-The notebook \texttt{notebooks/reproduce.ipynb} reproduces the paper. By default
+The notebook \texttt{notebooks/reproduce.ipynb} reproduces the project. By default
 it checks that the committed results are complete and current, rebuilds every
-table and figure from them and confirms that the tables match the paper's, in
+table and figure from them and confirms that the tables match the project's, in
 about a minute; one flag reruns the whole study first. Step by step, from the
 repository root:
 \begin{verbatim}
@@ -17,11 +17,11 @@ uv run hf download withmartian/routerbench --repo-type dataset \
 uv run python experiments/run_final.py --source full --ablations
 uv run python experiments/run_cited.py pareto
 uv run python experiments/run_cited.py routellm
-uv run python report/paper/scripts/build_assets.py \
-    --results results/full --out report/paper
+uv run python report/project/scripts/build_assets.py \
+    --results results/full --out report/project
 \end{verbatim}
-Results are written to \texttt{results/full/}, and the paper's tables and figures
-to \texttt{report/paper/}. The main study took about $70$ minutes on a laptop and
+Results are written to \texttt{results/full/}, and the project's tables and figures
+to \texttt{report/project/}. The main study took about $70$ minutes on a laptop and
 the two published baselines about ten.
 
 \Cref{tab:code} lists the main source files.
@@ -63,7 +63,7 @@ File & Contents \\
 \texttt{run\_cited.py} & The published baselines, ParetoBandit and RouteLLM (\cref{app:cited}). \\
 \addlinespace
 \codegroup{Notebook and demo}
-\texttt{notebooks/reproduce.ipynb} & Checks the results, rebuilds the paper's tables and figures, runs a demo. \\
+\texttt{notebooks/reproduce.ipynb} & Checks the results, rebuilds the project's tables and figures, runs a demo. \\
 \texttt{demo/}, \texttt{docs/index.html} & The live demo: replay in the browser, built from RouterBench rows. \\
 \bottomrule
 \end{tabular}

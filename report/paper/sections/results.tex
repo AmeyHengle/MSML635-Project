@@ -87,11 +87,12 @@ that covers every task family. The UCB and Thompson-sampling bandits add $133$
 to $235$, with large variation across seeds.
 
 \paragraph{A price rises or a model joins (S2, S1).} These shifts separate the
-routers less. A five-fold price rise for \texttt{yi-34b} costs every router
-$830$--$950$ extra regret, except the PILOT-style router ($473$), which used
-\texttt{yi-34b} less to begin with, and ParetoBandit ($593$), which applies the
-new list price at once. When \texttt{mistral-7b} joins, no router
-benefits: each sends it at most $2.3\%$ of its traffic, even though it is the
+routers less. A five-fold price rise for \texttt{yi-34b} costs most routers
+$831$--$951$ extra regret. The exceptions are the PILOT-style router ($473$),
+which used \texttt{yi-34b} less to begin with, and the two ParetoBandit
+configurations ($593$ warm, $582$ cold), which apply the new list price at once.
+When \texttt{mistral-7b} joins, no router benefits: each of ours sends it at most
+$2.3\%$ of its traffic, and ParetoBandit at most $3.9\%$, even though it is the
 oracle's most-used model. We return to this in \cref{sec:rq4}.
 
 Our findings suggest that continued learning matters when the models change, not

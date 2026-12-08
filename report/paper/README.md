@@ -1,6 +1,6 @@
 # Paper source
 
-The submitted paper, `MSML635_Final_Paper.pdf`, in the ACL format. `main.tex` compiles with pdfLaTeX and BibTeX, locally or after uploading this folder to Overleaf.
+The submitted paper, `MSML635_Project.pdf`, in the ACL format. `main.tex` compiles with pdfLaTeX and BibTeX, locally or after uploading this folder to Overleaf.
 
 - `sections/`: one file per section; `main.tex` inputs them in order.
 - `tables/` and the `fig_*.pdf` figures are generated from `results/full` by `scripts/build_assets.py`. The other figures are copied from `results/full/figures`.
