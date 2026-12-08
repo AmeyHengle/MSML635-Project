@@ -1,0 +1,19 @@
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+ & & & & \multicolumn{2}{c}{Pairs ranked correctly} \\
+\cmidrule(l){5-6}
+Logger ($\min p$) & Est. & Bias & RMSE & 4 bandits & all 6 \\
+\midrule
+Uniform (0.091) & IPS & +0.0068 & 0.0150 & 0.77 & 0.83 \\
+ & SNIPS & +0.0049 & 0.0117 & 0.90 & 0.89 \\
+ & DR & +0.0028 & \textbf{0.0111} & 0.87 & 0.89 \\
+\addlinespace
+$\epsilon$-greedy, $\epsilon=0.3$ (0.027) & IPS & +0.0010 & 0.0154 & 0.67 & 0.83 \\
+ & SNIPS & $-$0.0008 & 0.0111 & 0.70 & 0.85 \\
+ & DR & +0.0006 & \textbf{0.0106} & 0.67 & 0.87 \\
+\addlinespace
+$\epsilon$-greedy, $\epsilon=0.1$ (0.009) & IPS & $-$0.0105 & 0.0294 & 0.63 & 0.81 \\
+ & SNIPS & +0.0030 & 0.0193 & 0.70 & 0.81 \\
+ & DR & $-$0.0010 & \textbf{0.0174} & 0.77 & 0.85 \\
+\bottomrule
+\end{tabular}

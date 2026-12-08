@@ -1,0 +1,68 @@
+% Appendix D: Routers and Baselines
+% Input by main.tex.
+
+\section{Routers and Baselines}
+\label{app:routers}
+
+\Cref{tab:methods} lists every policy and where it is used. We did not tune
+hyperparameters; all policies use the values below.
+
+\begin{table*}[h]
+\centering\footnotesize
+\begin{tabular}{@{}L{3.0cm}L{1.8cm}L{7.0cm}cccc@{}}
+\toprule
+Policy & Feedback & Configuration & RQ1 & RQ2 & RQ3 & RQ4 \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{Bandit routers (learn on the stream from the chosen model's reward)}} \\
+$\epsilon$-greedy & bandit & per-model ridge; uniform draw with prob.\ $\epsilon = 0.1$ & \checkmark & \checkmark & logger & inner \\
+LinUCB \citep{li2010contextual} & bandit & disjoint ridge per model, bonus $\alpha = 0.3$ & \checkmark & \checkmark & target & \checkmark \\
+LinTS \citep{agrawal2013thompson} & bandit & posterior draw, scale $v = 0.2$ & \checkmark & \checkmark & target & inner \\
+Discounted LinUCB \citep{russac2019weighted} & bandit & $\alpha = 0.3$, $\gamma = 0.9995$; every model ages each round & \checkmark & \checkmark & target & inner \\
+PILOT-style \citep{panda2025adaptive} & bandit & LinUCB from a calibration prior, with a spend pace & \checkmark & \checkmark & target & -- \\
+\addlinespace
+\multicolumn{7}{@{}l}{\textit{Baselines}} \\
+Supervised router & full (calib.) & ridge per model on every calibration label, then frozen & \checkmark & \checkmark & target & -- \\
+Zero Router \citep{hu2024routerbench} & full (calib.) & mixture of two hull models matched to the oracle's spend; hull swept & \checkmark & -- & -- & -- \\
+Cascade \citep{chen2023frugalgpt} & per call & cheap to expensive until a judge accepts; judge error $0$, $0.1$, $0.2$ & \checkmark & -- & -- & -- \\
+\addlinespace
+\multicolumn{7}{@{}l}{\textit{Reference policies}} \\
+Per-query oracle & truth & best model per query in hindsight & \checkmark & \checkmark & -- & \checkmark \\
+Always cheapest / premium & none & \texttt{mistral-7b} / \texttt{gpt-4} on every query & \checkmark & -- & target & -- \\
+Uniform random & none & uniform over available models & \checkmark & -- & logger & -- \\
+\bottomrule
+\end{tabular}
+\caption{Policies and where each is used. ``inner'' marks the policies that the
+RQ4 ablation wraps besides LinUCB. RQ3 also logs with $\epsilon$-greedy at
+$\epsilon = 0.3$.}
+\label{tab:methods}
+\end{table*}
+
+\paragraph{Bandits.} $\epsilon$-greedy keeps a ridge model per model and picks
+the greedy model except for a uniform draw with probability $\epsilon$, so its
+selection probabilities are exact. LinUCB picks
+$\arg\max_a \hat\theta_a^\top x_t + \alpha \sqrt{x_t^\top A_a^{-1} x_t}$, where
+$A_a$ accumulates the contexts routed to model $a$. LinTS samples
+$\tilde\theta_a$ from each model's Gaussian posterior and acts greedily on the
+sample. Discounted LinUCB follows the weighted recursion of
+\citet{russac2019weighted}: at every update, each model that already has data is
+aged by the number of rounds since the last update,
+$V_a \leftarrow \gamma^{k} V_a + (1 - \gamma^{k}) \rho I$ and
+$b_a \leftarrow \gamma^{k} b_a$, before the chosen model's observation is added.
+Ageing every model, including those not pulled, matters: a model the router has
+stopped using would otherwise keep its pre-shift estimate for the rest of the
+stream. With $\gamma = 0.9995$, an observation from the start of the stream keeps
+$0.2\%$ of its weight by the shift. The PILOT-style router is LinUCB with two
+elements of PILOT \citep{panda2025adaptive}: its posterior starts from a ridge
+fit to the calibration rewards, and it refuses any model whose mean cost would
+push cumulative spend above the oracle's mean spend per round, falling back to the
+cheapest model. We did not implement PILOT's preference training or its online
+knapsack.
+
+\paragraph{Baselines.} The supervised router fits one ridge regression per model
+on every calibration reward and is then frozen, including its picture of prices.
+The Zero Router ignores the query: it mixes the two models on the hull that
+bracket a target cost, which we set to the oracle's mean spend, and we also sweep
+the whole hull. The cascade tries models from cheapest to most expensive and stops
+when a judge accepts the answer, with judge error rates of $0$, $0.1$ and $0.2$.
+Because it may call several models for one query, it is scored on the full
+quality and cost tables, outside the one-model-per-round loop.

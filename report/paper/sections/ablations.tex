@@ -1,0 +1,45 @@
+% Section 4: Ablation Studies
+% Input by main.tex.
+
+\section{Ablation Studies}
+\label{sec:ablations}
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{\input{tables/tab_onboarding_policies}}
+\caption{Onboarding under four routers: regret saved over the zero prior, net of
+probe spend, summed over eleven newcomers (mean over five seeds; superscripts
+count positive seeds). The first row is the share of the achievable gain that the
+zero prior already captures. Only the two UCB routers need help.}
+\label{tab:onboarding_policies}
+\end{table}
+
+\paragraph{Effect of the router on onboarding.} To test whether the cold start is
+specific to LinUCB, we repeat eight onboarding strategies with three other
+routers (\cref{tab:onboarding_policies}). With the zero prior, the newcomer gets
+$5\%$ of its potential under LinUCB and $10\%$ under discounted LinUCB, but $61\%$
+under LinTS and $73\%$ under $\epsilon$-greedy, whose randomness tries the
+newcomer anyway. The probe budget helps all four routers, and most of all the two
+UCB routers ($875$ and $659$). Ignoring the newcomer, on the other hand, costs
+LinTS $741$ and $\epsilon$-greedy $469$. The cold start is therefore a problem of
+exploration driven by optimism, not of bandit routing in general.
+
+\paragraph{Effect of the cost penalty.} The stationary ranking is stable across
+$\lam$ (\cref{fig:rq1}a). From $\lam = 0$ to $50$, LinTS stays within
+$96$--$101\%$ of the supervised router and discounted LinUCB within $94$--$100\%$.
+The exception is $\epsilon$-greedy, whose uniform exploration becomes expensive as
+$\lam$ grows; it falls to $77\%$ at $\lam = 50$.
+
+\paragraph{Effect of forgetting.} Discounted LinUCB differs from LinUCB only in
+down-weighting old observations. This alone cuts the extra regret under S4 from
+$2{,}759$ to $878$ and makes it consistent across seeds, and it costs nothing in
+the stationary setting, where discounted LinUCB earns $98.2\%$ of the supervised
+router's reward against $96.3\%$ for LinUCB.
+
+\paragraph{Seed robustness.} Since every router sees the same stream for a given
+seed, we compare routers seed by seed. Every bandit beats the Zero Router on all
+five seeds, the supervised router beats every bandit on all five, and every
+adaptive router except LinUCB beats the frozen router under S4 on all five. The
+differences under S1 and S3, and under S2 apart from the PILOT-style router, are
+within seed noise.

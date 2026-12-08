@@ -1,0 +1,85 @@
+% Section 1: Introduction
+% Input by main.tex.
+
+\section{Introduction}
+\label{sec:intro}
+
+Large language models (LLMs) differ widely in capability and price, and many
+everyday queries do not need the most expensive model. LLM routing addresses this
+by deciding, for each query, which model should answer it, so that quality stays
+high while inference cost stays low \citep{hu2024routerbench,ong2025routellm}.
+The savings can be large: RouteLLM reports cost reductions of over $85\%$ on
+MT-Bench relative to GPT-4 alone while retaining $95\%$ of its quality
+\citep{ong2025routellm}. Routing is also standard practice in industry, where
+GPT-5 relies on a real-time router trained on live signals
+\citep{openai2025gpt5} and cloud providers offer managed routers
+\citep{aws2025bedrock}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_teaser.pdf}
+\caption{Results at a glance. (a) Extra regret caused by each shift for the
+frozen supervised router and discounted LinUCB (mean $\pm$ SD over five seeds;
+dots are seeds). Online learning pays off when a model silently fails, but not
+when only the query mix changes. (b) Share of LinUCB's traffic sent to
+\texttt{yi-34b} after it joins halfway through the stream (mean over five
+seeds). With the default zero prior the router never adopts it; a probe budget of
+one reward unit brings it to about $48\%$ of traffic, close to the $56\%$ it
+receives when present from the start.}
+\label{fig:teaser}
+\end{figure}
+
+Most routers, however, are trained with full-information labels, obtained by
+running every model on every query, and are evaluated on static benchmarks
+\citep{hu2024routerbench,lu2026routerarena}. Neither assumption holds in
+deployment. A deployed router observes only the outcome of the model it chose,
+so it never learns what the other models would have done. Models, prices and
+traffic also change over time, so a router trained once goes stale. Recent work
+treats routing as a contextual bandit to learn from this partial feedback
+\citep{panda2025adaptive,wei2025bandit}, and ParetoBandit additionally adapts to
+price changes and onboards new models at runtime \citep{taberner2026pareto}.
+While these studies show that bandit routers are practical, they evaluate on
+small model pools with rewards scored by an LLM judge, which makes it hard to
+measure exactly what bandit feedback costs. This leaves an important question
+unanswered: \emph{how much does a router lose by learning from one outcome per
+query, and when does continued learning pay off as the model pool changes?}
+
+In this paper, we address this question with a controlled study on RouterBench
+\citep{hu2024routerbench}, which stores the answer, quality score and cost of
+eleven LLMs for $36{,}417$ queries. We replay these queries as a stream in which
+the router observes only the reward of the model it chose, while the simulator
+keeps every model's reward to compute the oracle, regret and the ground truth for
+off-policy evaluation. With this testbed, we ask four research questions.
+\textbf{RQ1:} How close do bandit routers come to a supervised router trained
+with every model's reward? \textbf{RQ2:} When a model is added, repriced or
+silently fails, or the query mix shifts, do routers that keep learning
+accumulate less regret than a frozen supervised router? \textbf{RQ3:} Can
+standard off-policy estimators recover, and rank, a router's value from logged
+decisions? \textbf{RQ4:} When a new model joins mid-stream, how should a bandit
+router bring it on board? We make the following contributions:
+\begin{itemize}
+\item We build a RouterBench stream simulator that enforces bandit feedback
+through its code structure, with four scripted shifts and an evaluator that has
+access to every model's reward.
+\item We conduct controlled experiments comparing five bandit routers with a
+frozen supervised router, RouterBench's Zero Router and two published routers. Bandit feedback costs at
+most a few percent of reward, and continued learning pays off when a model fails
+but not when the query mix changes (\cref{fig:teaser}a).
+\item We check IPS, SNIPS and doubly robust estimates against ground truth and
+show that they rank routers reliably only when the gap between them is large.
+\item We compare 21 strategies for bringing a new model on board, and show that
+UCB routers almost never try a newcomer, while a price-aware probe budget of one
+reward unit fixes this (\cref{fig:teaser}b).
+\end{itemize}
+
+\paragraph{Novelty.} Prior bandit routers each propose an algorithm and evaluate
+it on a few models with an LLM judge; ParetoBandit, the closest work, uses
+$1{,}824$ prompts and three to four models \citep{taberner2026pareto}. Our study
+is complementary. Because RouterBench stores every model's answer, we measure
+exact regret and exact off-policy error on $36{,}417$ queries and eleven models,
+and we compare bandits with a frozen supervised router that uses the same
+features, which isolates the effect of feedback. To our knowledge, this is the
+first ground-truth check of whether off-policy estimators can rank LLM routers,
+and the first comparison of onboarding strategies across every model in a pool.
+We also run ParetoBandit and RouteLLM on the same stream with their released
+code.

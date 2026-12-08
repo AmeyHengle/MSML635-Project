@@ -1,0 +1,44 @@
+% Section 5: Discussion
+% Input by main.tex.
+
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{Why does a frozen router survive a change in users but not in models?}
+A supervised router learns how well each model does on each kind of query. When
+the query mix shifts, those relationships still hold; only their proportions
+change, and a router fitted on data that covers every task family keeps choosing
+well. When a model silently fails, the relationship itself breaks, and a frozen
+router has no way to notice. Bandits that keep learning see the failure in their
+own rewards, but only if they keep trying alternatives, as $\epsilon$-greedy and
+LinTS do, or forget old evidence, as discounted LinUCB and, faster still,
+ParetoBandit do. LinUCB does neither
+once its confidence has grown, which is why it is the least reliable router
+under S4.
+
+\paragraph{Why do UCB routers ignore new models?} In LinUCB, optimism comes only
+from uncertainty. A new model is very uncertain, but its predicted reward starts
+at zero, far below the reward of about $0.5$ that the established models earn,
+and the confidence bonus does not close that gap. The few times the newcomer is
+tried early on, the ridge penalty keeps its estimate close to zero, so it is soon
+abandoned. Thompson sampling and $\epsilon$-greedy explore through randomness,
+which does not depend on the starting estimate, so they adopt the newcomer
+without help. A probe budget simply buys the UCB router the evidence it would
+otherwise never collect, and a budget in reward units buys more evidence about a
+cheap model than about an expensive one. ParetoBandit reaches the same end by
+inflating the uncertainty of models it has not played recently.
+
+\paragraph{Why can't logs tell close routers apart?} Off-policy estimators
+reweight the rounds in which the logger happened to choose what the target router
+would have chosen. A greedy logger rarely takes the actions that distinguish two
+similar routers, so those rounds are few and carry large weights. The estimates
+stay unbiased, but their noise is about as large as the differences between the
+bandits. Choosing among close candidates needs logs with substantial exploration,
+or an online test.
+
+\paragraph{Is feedback the bottleneck?} Not on this benchmark. The best bandit
+comes within $1\%$ of a router trained with every model's answer, but the oracle
+earns about $40\%$ more than either, and both over-escalate to a reliable
+mid-priced model. A linear model on $32$ TF-IDF features cannot tell which queries a cheap
+model will answer correctly. Better query representations, rather than more
+labels, look like the more promising direction.

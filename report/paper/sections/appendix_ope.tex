@@ -1,0 +1,21 @@
+% Appendix F: Off-Policy Evaluation Details
+% Input by main.tex.
+
+\section{Off-Policy Evaluation Details}
+\label{app:ope}
+
+A deterministic policy such as LinUCB logs a selection probability of $1$, which
+breaks IPS, so RQ3 uses three dedicated stochastic loggers: uniform random and
+$\epsilon$-greedy with $\epsilon = 0.3$ and $\epsilon = 0.1$, the last being the
+closest to a deployed router. Each logs $(x_t, a_t, p_t, r_t)$ over the stream.
+We estimate the value of six target policies (the four non-$\epsilon$ bandits, the
+supervised router and always-cheapest) with IPS, SNIPS and DR, whose reward model
+is a ridge regression per model fitted on the logged rows only. A bandit target's
+true value is its mean reward when it is run on the same stream, and its actions
+on that run are the actions the estimators evaluate. Besides bias and RMSE, we
+report how often an estimator orders a pair of targets the same way as their true
+values do, over the six pairs of bandit targets and over all fifteen pairs.
+
+\paragraph{Evaluating a learning router.} Each bandit target is evaluated on the actions it
+takes when run on the stream, that is, as a fixed sequence of decisions. Estimating the value of a
+learning policy purely from logs would require replay methods \citep{li2011unbiased}.

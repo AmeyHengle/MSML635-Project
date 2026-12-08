@@ -1,0 +1,19 @@
+\begin{tabular}{@{}lcccr@{}}
+\toprule
+Router & Reward & \% Sup. & Cost & Regret \\
+\midrule
+Per-query oracle & 0.866 & 139.7 & 1.44 & 0.0k \\
+Supervised & 0.620 & 100.0 & 2.37 & 6.4k \\
+\midrule
+LinTS & \textbf{0.615} & 99.2 & 1.67 & 6.5k \\
+Discounted LinUCB & 0.608 & 98.2 & 1.97 & 6.7k \\
+LinUCB & 0.597 & 96.3 & 1.64 & 6.9k \\
+$\epsilon$-greedy & 0.582 & 93.9 & 2.57 & 7.4k \\
+PILOT-style & 0.580 & 93.5 & 1.38 & 7.3k \\
+\midrule
+ParetoBandit, warm & 0.568 & 91.7 & 2.03 & 7.2k \\
+ParetoBandit, cold & 0.555 & 89.5 & 2.43 & 8.1k \\
+\midrule
+Zero Router & 0.540 & 87.2 & 1.52 & 8.2k \\
+\bottomrule
+\end{tabular}

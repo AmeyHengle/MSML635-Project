@@ -1,0 +1,48 @@
+% Appendix H: Experimental Protocol and Verification
+% Input by main.tex.
+
+\section{Experimental Protocol and Verification}
+\label{app:protocol}
+
+\paragraph{Seeds and uncertainty.} Every result uses five seeds
+$\{0, 1, 2, 3, 4\}$, which change the policies' randomness and the order of the
+stream; the split is drawn once. Held-out reward, quality and cost come from a
+frozen replay of the held-out set after learning on the stream, with $95\%$
+bootstrap intervals over queries ($2{,}000$ resamples), averaged over seeds.
+Regret, oracle match and routing errors come from the learning stream. Because
+every policy sees the same stream for a given seed, we also compare policies seed
+by seed.
+
+\paragraph{Verification.} Before trusting any result we check that the system is
+built correctly (\cref{tab:verif}). The recomputed oracle matches the oracle
+column that RouterBench ships; no policy ever beats the oracle; LinUCB attains
+sublinear regret on a synthetic linear bandit with known parameters; IPS recovers
+a known value on uniform logs; and the Zero Router's hull and the cascade
+reproduce RouterBench's definitions. All $120$ tests pass. Rerunning the pipeline
+on a second machine reproduced every policy whose code had not changed to
+floating-point precision.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Check & Evidence (automated test) & Status \\
+\midrule
+(i) reward and cost bookkeeping & quality in $[0,1]$, costs positive and normalised, $\lam$ shifts choices toward cheap models & pass \\
+(ii) oracle correctness & recomputed oracle equals RouterBench's shipped oracle column & pass \\
+(ii) nothing beats the oracle & no model's reward exceeds the oracle's on any query & pass \\
+(iii) LinUCB learns & sublinear regret on a synthetic linear bandit with known parameters & pass \\
+(iv) IPS is unbiased & estimates within $0.05$ of a known value on uniform logs & pass \\
+(v) RouterBench baselines & non-decreasing convex hull and AIQ; cascade judge-error breakpoints & pass \\
+No leakage & features fit on calibration rows only; splits disjoint and deterministic & pass \\
+Discounted LinUCB & equals LinUCB at $\gamma = 1$; an idle model forgets on the round clock & pass \\
+Pipeline & every bandit in every experiment; stale or missing cells are detected & pass \\
+Onboarding & strategies share the pre-arrival history; priors reproduce pulled observations & pass \\
+Reproduction & a second machine reproduced every unchanged policy to float precision & pass \\
+\bottomrule
+\end{tabular}
+\caption{Verification. Checks (i)--(v) are the ones promised in the proposal.
+Checks (iii) and (iv) use a synthetic stream with known parameters, which
+RouterBench cannot provide.}
+\label{tab:verif}
+\end{table}

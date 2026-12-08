@@ -1,0 +1,14 @@
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Late-arrival cost} & \multicolumn{2}{c}{Traffic to newcomer (\%)} & First pull \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Router & all 11 & \texttt{yi-34b} & all 11 & \texttt{yi-34b} & {\scriptsize median rounds} \\
+\midrule
+LinUCB, zero prior (default) & 990\,$\pm$\,2,749 & 653 & 2.4 & 0.1 & 22 \\
+LinUCB, probe budget of 1 & 106\,$\pm$\,2,569 & $-$98 & 9.4 & 47.6 & 2 \\
+ParetoBandit (warm start) & 119\,$\pm$\,467 & 91 & 6.7 & 30.6 & 534 \\
+ParetoBandit (cold start) & 214\,$\pm$\,475 & 71 & 8.7 & 30.3 & 81 \\
+\midrule
+Oracle & -- & -- & 9.1 & 14.6 & -- \\
+\bottomrule
+\end{tabular}

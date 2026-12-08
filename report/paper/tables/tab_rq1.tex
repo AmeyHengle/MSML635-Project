@@ -1,0 +1,32 @@
+\begin{tabular}{@{}lrcrrrrrrr@{}}
+\toprule
+Policy & Reward & 95\% CI & \% Sup. & Quality & Cost & Regret & Oracle & Esc. & Down. \\
+ & {\scriptsize $\pm$ seed SD} & {\scriptsize held-out} & & & {\scriptsize $10^{-4}$\$} & {\scriptsize stream} & {\scriptsize match \%} & {\scriptsize \%} & {\scriptsize \%} \\
+\midrule
+\multicolumn{10}{@{}l}{\textit{Upper bound}} \\
+\quad Per-query oracle & 0.866 & [0.860, 0.872] & 139.7 & 0.907 & 1.44 & 0 & 100.0 & 0 & 0 \\
+\addlinespace
+\multicolumn{10}{@{}l}{\textit{Full information}} \\
+\quad Supervised (full information) & 0.620 & [0.608, 0.631] & 100.0 & 0.687 & 2.37 & 6,366 & 16.5 & 72 & 12 \\
+\quad Cascade, perfect judge & 0.656 & [0.629, 0.681] & 105.8 & 0.894 & 8.36 & 5,163 & 88.5 & 5 & 7 \\
+\quad Cascade, 10\% judge error & 0.594$\pm$0.005 & [0.574, 0.613] & 95.9 & 0.736 & 4.97 & 6,698 & 67.2 & 11 & 21 \\
+\quad Cascade, 20\% judge error & 0.526$\pm$0.004 & [0.510, 0.541] & 84.8 & 0.618 & 3.23 & 8,612 & 51.7 & 16 & 32 \\
+\addlinespace
+\multicolumn{10}{@{}l}{\textit{Bandit feedback (one label per query)}} \\
+\quad LinTS & 0.615$\pm$0.004 & [0.603, 0.626] & 99.2 & 0.662 & 1.67 & 6,502 & 15.7 & 71 & 13 \\
+\quad Discounted LinUCB & 0.608$\pm$0.008 & [0.597, 0.620] & 98.2 & 0.665 & 1.97 & 6,661 & 16.5 & 70 & 14 \\
+\quad LinUCB & 0.597$\pm$0.027 & [0.585, 0.608] & 96.3 & 0.643 & 1.64 & 6,900 & 14.6 & 72 & 14 \\
+\quad $\epsilon$-greedy & 0.582$\pm$0.004 & [0.570, 0.594] & 93.9 & 0.656 & 2.57 & 7,382 & 14.8 & 73 & 12 \\
+\quad PILOT-style & 0.580$\pm$0.013 & [0.568, 0.591] & 93.5 & 0.619 & 1.38 & 7,322 & 19.7 & 59 & 21 \\
+\addlinespace
+\multicolumn{10}{@{}l}{\textit{Cited bandit router, published configurations}} \\
+\quad ParetoBandit (warm start) & 0.568$\pm$0.019 & [0.556, 0.580] & 91.7 & 0.626 & 2.03 & 7,228 & 15.0 & 72 & 13 \\
+\quad ParetoBandit (cold start) & 0.555$\pm$0.011 & [0.542, 0.567] & 89.5 & 0.624 & 2.43 & 8,106 & 14.7 & 71 & 15 \\
+\addlinespace
+\multicolumn{10}{@{}l}{\textit{No query features}} \\
+\quad Zero Router & 0.540$\pm$0.005 & [0.528, 0.552] & 87.2 & 0.584 & 1.52 & 8,229 & 17.2 & 61 & 22 \\
+\quad Always cheapest & 0.291 & [0.280, 0.302] & 47.0 & 0.304 & 0.45 & 14,544 & 32.1 & 0 & 68 \\
+\quad Uniform random & 0.287$\pm$0.010 & [0.270, 0.303] & 46.3 & 0.519 & 8.13 & 14,759 & 9.1 & 72 & 19 \\
+\quad Always premium (GPT-4) & $-$0.150 & [$-$0.179, $-$0.123] & $-$24.2 & 0.781 & 32.59 & 25,801 & 1.8 & 98 & 0 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,17 @@
+% Section 6: Conclusion
+% Input by main.tex.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+In this study, we examined LLM routing under bandit feedback and change, using a
+RouterBench simulator that keeps every model's reward as ground truth. Through
+controlled experiments, we found that learning from one reward per query costs
+little when nothing changes, and that continued learning pays off when a model
+fails but not when the query mix changes. Off-policy estimates from realistic
+logs are unbiased but cannot rank routers that perform similarly, and UCB routers
+ignore new models unless they are given a small, price-aware probe budget. A
+published router with faster forgetting reacts sooner to a failing model but
+gives up reward when nothing changes. Our
+testbed and code are public, and we hope they support a more realistic
+evaluation of LLM routers.

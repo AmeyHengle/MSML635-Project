@@ -1,0 +1,124 @@
+% Section 2: Experimental Setup
+% Input by main.tex.
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+In this section, we describe our testbed for studying LLM routing under bandit
+feedback. As our goal is to understand what a router loses when it only observes
+the outcome of the model it chose, we replay a benchmark in which every model's
+answer is known. Specifically, we systematically change (i) the feedback
+available to the router, (ii) the environment it is deployed in, (iii) the
+logging policy that produces data for offline evaluation, and (iv) the set of
+models in the pool. If bandit routers can learn and adapt from one outcome per
+query, their reward should stay close to that of a router trained with full
+information, and recover quickly after each change.
+
+\subsection{Task Formulation}
+\label{sec:task}
+
+At each round $t$, a query with features $x_t \in \mathbb{R}^d$ arrives. The
+router selects a model $a_t$ from the set $\mathcal{A}_t$ of models available at
+that round and observes the reward of that model only:
+\begin{equation}
+r(x,a) = q(x,a) - \lam \cdot \tilde{c}(x,a),
+\label{eq:reward}
+\end{equation}
+where $q \in [0,1]$ is RouterBench's quality score for the answer and
+$\tilde{c}$ is the dollar cost of the answer divided by the largest per-query
+cost in the data. We measure cumulative regret against the per-query oracle
+$a^\star_t = \arg\max_{a \in \mathcal{A}_t} r(x_t, a)$:
+\begin{equation}
+\mathrm{Regret}(T) = \sum_{t=1}^{T} \big[ r(x_t, a^\star_t) - r(x_t, a_t) \big].
+\label{eq:regret}
+\end{equation}
+We use $\lam = 10$ throughout, a value at which the trade-off between quality and
+cost is active (\cref{app:task}).
+
+\subsection{Dataset}
+\label{sec:data}
+
+We use the RouterBench 0-shot release \citep{hu2024routerbench}, which provides
+the response, quality score and dollar cost of eleven LLMs, from Mistral-7B to
+GPT-4, on prompts from MMLU, HellaSwag, GSM8K, ARC, Winogrande, MBPP and a
+Chinese-language subset. After removing MT-Bench, which is too small to split, we
+obtain $36{,}417$ queries. Model costs span $71\times$, and quality does not
+follow cost: at $\lam = 10$ the per-query oracle reaches a quality of $0.907$ at
+$1/23$ of GPT-4's cost, while GPT-4 alone scores $0.781$ (\cref{app:data}). We
+split the queries by task family into a calibration set ($15\%$), a stream
+($70\%$, $25{,}491$ rounds) and a held-out set ($15\%$). Each query is
+represented by character $n$-gram TF-IDF features reduced to $32$ dimensions by
+truncated SVD, fitted on the calibration set only.
+
+\subsection{Testbed and System Architecture}
+\label{sec:arch}
+
+\input{figures/architecture}
+
+\Cref{fig:arch} shows our pipeline. In each round, the router receives the
+query's features and the set of available models, selects one, and receives a
+single number in return: that model's reward. The full reward table is kept on a
+separate object that only the evaluator reads, so a router can never see a reward
+it should not. Every experiment reruns from one command and resumes after an
+interruption (\cref{app:repro}).
+
+\paragraph{Scripted shifts.} For RQ2, we apply one change halfway through the
+stream, at round $t_0 = 12{,}745$. In \textbf{S1}, a new model,
+\texttt{mistral-7b}, joins the pool. In \textbf{S2}, the price of
+\texttt{yi-34b}, the model the supervised router relies on most, rises
+five-fold. In \textbf{S3}, the query mix shifts toward math, code and ARC. In
+\textbf{S4}, \texttt{yi-34b} silently fails on every query. \Cref{app:shifts}
+explains how the targets and strengths were chosen.
+
+\paragraph{Logging.} For RQ3, three stochastic policies log the stream:
+uniform random, and $\epsilon$-greedy with $\epsilon = 0.3$ and $\epsilon = 0.1$.
+Each records its decisions with their selection probabilities, from which we
+estimate the value of six target routers (\cref{app:ope}).
+
+\paragraph{Onboarding.} For RQ4, each of the eleven models in turn is withheld
+until the midpoint of the stream and then joins. A wrapper around the router
+applies an onboarding strategy at that moment, using only what a deployed system
+would know: list prices, public model cards, offline calibration data, and probe
+queries that it pays for (\cref{app:onboarding}).
+
+\subsection{Routers and Baselines}
+\label{sec:routers}
+
+We compare five bandit routers that learn on the stream: $\epsilon$-greedy
+($\epsilon = 0.1$), LinUCB \citep{li2010contextual} ($\alpha = 0.3$), linear
+Thompson sampling \citep[LinTS;][]{agrawal2013thompson} ($v = 0.2$), discounted
+LinUCB \citep{russac2019weighted} ($\gamma = 0.9995$), which down-weights old
+observations, and a PILOT-style router \citep{panda2025adaptive}, which starts
+LinUCB from a calibration prior and caps its spending. Our main baseline is a
+\emph{supervised router} that fits one ridge regression per model on every
+calibration reward and is then frozen. It has the same hypothesis class as the
+linear bandits, so the comparison isolates the effect of feedback. We also report
+RouterBench's \emph{Zero Router}, a query-agnostic mixture of models on the
+cost--quality hull that learned routers often fail to beat
+\citep{hu2024routerbench}, and the per-query oracle as an upper bound. Finally,
+we run two published routers with their released code and published settings
+(\cref{app:cited}): ParetoBandit \citep{taberner2026pareto}, a LinUCB router
+with fast forgetting, warm-started from calibration data or started from scratch,
+and RouteLLM's pretrained BERT router \citep{ong2025routellm}, which chooses
+between GPT-4 and Mixtral-8x7B. \Cref{app:routers} gives every hyperparameter
+and the remaining baselines.
+
+\subsection{Evaluation Metrics}
+\label{sec:metrics}
+
+We report the following metrics, one per research question:
+\begin{itemize}
+\item \textbf{Relative reward} is a router's mean reward on the held-out set,
+after learning on the stream, as a percentage of the supervised router's (RQ1).
+\item \textbf{Extra regret} is a router's regret after a shift minus its regret
+over the same rounds of an unshifted run with the same seed (RQ2).
+\item \textbf{Estimation error} is the RMSE of an off-policy estimate against the
+true value, and \textbf{ranking accuracy} is how often an estimator orders two
+routers the same way as their true values (RQ3).
+\item \textbf{Regret saved} is the reduction in post-arrival regret relative to
+the default zero prior, net of the strategy's probe spend and summed over the
+eleven newcomers (RQ4).
+\end{itemize}
+All results are averaged over five seeds, which change the order of the stream
+and the routers' randomness. Because every router sees the same stream for a
+given seed, we also compare routers seed by seed (\cref{app:protocol}).

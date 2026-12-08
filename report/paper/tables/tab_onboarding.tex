@@ -1,0 +1,39 @@
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Strategy & Saved & Seeds & Newcomers & Captured & Share & Probe & Prior \\
+ & {\scriptsize net, $\pm$ SD} & {\scriptsize $>0$} & {\scriptsize won} & {\scriptsize \%} & {\scriptsize \%} & {\scriptsize spend} & {\scriptsize bias} \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{Reference}} \\
+\quad \texttt{ignore} & $-$8\,$\pm$\,116 & 1 & 7/11 & 0 & 0.0 & 0.0 & -- \\
+\quad \texttt{zero} & 0 & -- & 0/11 & 5 & 2.4 & 0.0 & $-$0.29 \\
+\quad \texttt{informed} & $-$13,068\,$\pm$\,271 & 0 & 1/11 & ref. & 15.1 & 1,274.9 & 0.00 \\
+\addlinespace
+\multicolumn{8}{@{}l}{\textit{Prior only}} \\
+\quad \texttt{optimistic} & 656\,$\pm$\,366 & 5 & 5/11 & 76 & 10.3 & 0.0 & +0.48 \\
+\quad \texttt{pooled-bandit} & $-$78\,$\pm$\,333 & 2 & 5/11 & 9 & 2.9 & 0.0 & $-$0.19 \\
+\quad \texttt{pooled-calibration} & 633\,$\pm$\,404 & 4 & 6/11 & 66 & 9.5 & 0.0 & 0.00 \\
+\quad \texttt{meta-price-bandit} & $-$42\,$\pm$\,109 & 1 & 6/11 & 5 & 2.5 & 0.0 & $-$0.15 \\
+\quad \texttt{meta-price-calibration} & 491\,$\pm$\,411 & 4 & 6/11 & 54 & 8.6 & 0.0 & 0.00 \\
+\quad \texttt{meta-card-bandit} & 237\,$\pm$\,423 & 3 & 6/11 & 20 & 2.6 & 0.0 & $-$0.18 \\
+\quad \texttt{meta-card-calibration} & 688\,$\pm$\,297 & 5 & 6/11 & 71 & 10.2 & 0.0 & +0.04 \\
+\addlinespace
+\multicolumn{8}{@{}l}{\textit{Probe count}} \\
+\quad \texttt{probe-25} & 803\,$\pm$\,446 & 5 & 5/11 & 76 & 9.2 & 5.4 & +0.02 \\
+\quad \texttt{probe-50} & 894\,$\pm$\,706 & 5 & 5/11 & 86 & 9.3 & 11.5 & $-$0.04 \\
+\quad \texttt{probe-100} & 765\,$\pm$\,678 & 5 & 5/11 & 88 & 11.0 & 22.5 & +0.00 \\
+\quad \texttt{probe-200} & 368\,$\pm$\,289 & 5 & 3/11 & 82 & 12.5 & 46.2 & +0.00 \\
+\addlinespace
+\multicolumn{8}{@{}l}{\textit{Probe budget}} \\
+\quad \texttt{budget-1} & \textbf{875}\,$\pm$\,369 & 5 & 6/11 & 76 & 9.4 & 0.8 & +0.06 \\
+\quad \texttt{budget-3} & 814\,$\pm$\,609 & 5 & 5/11 & 81 & 9.9 & 3.0 & $-$0.05 \\
+\quad \texttt{budget-10} & 892\,$\pm$\,413 & 5 & 5/11 & 83 & 12.4 & 9.9 & $-$0.02 \\
+\addlinespace
+\multicolumn{8}{@{}l}{\textit{Prior and probes}} \\
+\quad \texttt{meta-price-calibration+probe-25} & 794\,$\pm$\,223 & 5 & 5/11 & 85 & 11.6 & 5.4 & +0.02 \\
+\quad \texttt{pooled-bandit+budget-3} & 655\,$\pm$\,420 & 5 & 5/11 & 77 & 10.0 & 3.0 & $-$0.10 \\
+\addlinespace
+\multicolumn{8}{@{}l}{\textit{Forced traffic}} \\
+\quad \texttt{forced-50} & 628\,$\pm$\,170 & 5 & 5/11 & 78 & 10.2 & 0.0 & $-$0.29 \\
+\quad \texttt{forced-200} & 40\,$\pm$\,387 & 2 & 3/11 & 74 & 13.3 & 0.0 & $-$0.29 \\
+\bottomrule
+\end{tabular}

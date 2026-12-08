@@ -1,0 +1,14 @@
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Strategy & LinUCB & Disc.\ LinUCB & LinTS & $\epsilon$-greedy \\
+\midrule
+\textit{Zero prior captures} & 5\% & 10\% & 61\% & 73\% \\
+\addlinespace
+\texttt{ignore} & $-$8\,\textsuperscript{(1)} & 53\,\textsuperscript{(3)} & $-$741\,\textsuperscript{(0)} & $-$469\,\textsuperscript{(0)} \\
+\texttt{optimistic} & 656\,\textsuperscript{(5)} & 497\,\textsuperscript{(5)} & 203\,\textsuperscript{(3)} & 109\,\textsuperscript{(5)} \\
+\texttt{pooled-bandit} & $-$78\,\textsuperscript{(2)} & 90\,\textsuperscript{(3)} & $-$102\,\textsuperscript{(3)} & 110\,\textsuperscript{(4)} \\
+\texttt{probe-25} & 803\,\textsuperscript{(5)} & 505\,\textsuperscript{(5)} & 59\,\textsuperscript{(2)} & 69\,\textsuperscript{(5)} \\
+\texttt{budget-1} & \textbf{875}\,\textsuperscript{(5)} & \textbf{659}\,\textsuperscript{(5)} & \textbf{251}\,\textsuperscript{(4)} & \textbf{79}\,\textsuperscript{(4)} \\
+\texttt{forced-50} & 628\,\textsuperscript{(5)} & 634\,\textsuperscript{(5)} & $-$162\,\textsuperscript{(1)} & 131\,\textsuperscript{(4)} \\
+\bottomrule
+\end{tabular}

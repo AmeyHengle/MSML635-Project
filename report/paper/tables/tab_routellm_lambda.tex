@@ -1,0 +1,13 @@
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Router & $\lam = 1$ & $\lam = 2$ & $\lam = 3$ & $\lam = 5$ \\
+\midrule
+RouteLLM (BERT, pretrained) & 0.02 {\scriptsize(98\%)} & 0.05 {\scriptsize(94\%)} & 0.21 {\scriptsize(26\%)} & 0.13 {\scriptsize(23\%)} \\
+Supervised & \textbf{0.25} {\scriptsize(76\%)} & \textbf{0.52} {\scriptsize(71\%)} & \textbf{0.54} {\scriptsize(65\%)} & \textbf{0.30} {\scriptsize(51\%)} \\
+LinTS & 0.24\,{\scriptsize$\pm$0.01} {\scriptsize(77\%)} & 0.33\,{\scriptsize$\pm$0.36} {\scriptsize(61\%)} & 0.40\,{\scriptsize$\pm$0.23} {\scriptsize(58\%)} & 0.24\,{\scriptsize$\pm$0.13} {\scriptsize(42\%)} \\
+Discounted LinUCB & 0.21\,{\scriptsize$\pm$0.01} {\scriptsize(78\%)} & 0.47\,{\scriptsize$\pm$0.02} {\scriptsize(76\%)} & 0.49\,{\scriptsize$\pm$0.01} {\scriptsize(74\%)} & 0.24\,{\scriptsize$\pm$0.05} {\scriptsize(55\%)} \\
+LinUCB & 0.24\,{\scriptsize$\pm$0.01} {\scriptsize(77\%)} & 0.49\,{\scriptsize$\pm$0.00} {\scriptsize(76\%)} & 0.50\,{\scriptsize$\pm$0.02} {\scriptsize(71\%)} & 0.12\,{\scriptsize$\pm$0.16} {\scriptsize(25\%)} \\
+\midrule
+Oracle, GPT-4 share & {\scriptsize(31\%)} & {\scriptsize(26\%)} & {\scriptsize(24\%)} & {\scriptsize(23\%)} \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,15 @@
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Policy & S0 (no shift) & S1 & S2 & S3 & S4 \\
+\midrule
+Supervised (frozen) & 22 & 22 & 134 & 32 & 5,970 \\
+LinTS & 6 & 36 & 120 & 40 & 3,026 \\
+Discounted LinUCB & 11 & 10 & 1,709 & 13 & 875 \\
+LinUCB & 35 & 12 & 1,873 & 57 & 4,882 \\
+$\epsilon$-greedy & 11 & 77 & 1,630 & 42 & 3,828 \\
+PILOT-style & 70 & 57 & 86 & 18 & 2,439 \\
+\midrule
+ParetoBandit (warm start) & 3 & 158 & 79 & 36 & 293 \\
+ParetoBandit (cold start) & 14 & 66 & 85 & 35 & 247 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,121 @@
+% Appendix I: Supplementary Results
+% Input by main.tex.
+
+\section{Supplementary Results}
+\label{app:results}
+
+\paragraph{RQ1.} \Cref{tab:rq1} gives the full stationary results, including the cascade,
+the fixed-model baselines, held-out intervals and routing errors. \Cref{tab:apgr} reports
+RouteLLM's summary metrics and the time each router takes per decision.
+
+\begin{table*}[h]
+\centering\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\input{tables/tab_rq1}
+\caption{Stationary routing at $\lam = 10$, mean over five seeds. Reward, its
+interval, \% of the supervised router, quality and cost are the frozen held-out
+replay; seed SD is shown where it is not zero. Regret, oracle match,
+escalations (Esc.) and downgrades (Down.) are on the $25{,}491$-round learning
+stream.}
+\label{tab:rq1}
+\end{table*}
+
+\begin{table}[H]
+\centering\small
+\input{tables/tab_apgr}
+\caption{RQ1 summary metrics. APGR is the mean performance gap recovered over the
+$\lam$ grid; it exceeds $1$ when a policy's quality exceeds the best single
+model's. CPT is the smallest held-out cost at which the gap recovered reaches
+$0.5$ (``--'': never). Selection times are per decision on a laptop, measured
+while other experiments ran, so they indicate order of magnitude only.}
+\label{tab:apgr}
+\end{table}
+
+\paragraph{RQ2.} \Cref{tab:rq2} gives the extra regret of every router under every shift, with
+the share of traffic sent to the targeted model, and \cref{tab:recovery} the recovery times.
+
+\begin{table*}[h]
+\centering\footnotesize
+\setlength{\tabcolsep}{5pt}
+\input{tables/tab_rq2}
+\caption{Extra regret after each shift (post-shift regret minus the same
+policy's regret on the unshifted run with the same seed), mean $\pm$ SD over five
+seeds; lower is better. The superscript counts the seeds, out of five, on which
+the policy's extra regret is below the frozen supervised router's; bold marks five
+out of five. The last two columns give the target model's share of the policy's
+traffic: \texttt{mistral-7b} after it joins (S1) and \texttt{yi-34b} before and
+after it starts failing (S4).}
+\label{tab:rq2}
+\end{table*}
+
+\begin{table}[H]
+\centering\small
+\input{tables/tab_recovery}
+\caption{RQ2 recovery time: rounds from the first $50$-round window whose mean
+reward falls more than $5\%$ below the pre-shift mean until a window is back
+inside that band, mean over the seeds on which the policy left the band. The
+unshifted column (S0) shows that the metric also fires without a shift.}
+\label{tab:recovery}
+\end{table}
+
+\paragraph{RQ3.} \Cref{tab:rq3} gives bias, RMSE and ranking accuracy by logger and
+estimator, and \cref{tab:rq3_targets} the error for each target router.
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\input{tables/tab_rq3}
+\caption{Off-policy error against simulator ground truth, pooled over six target
+policies and five seeds; bold marks the lowest RMSE per logger. $\min p$ is the
+smallest logged selection probability. The last two columns give the share of
+target pairs that an estimator orders the same way as their true values.}
+\label{tab:rq3}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\input{tables/tab_rq3_targets}
+\caption{RQ3 by target policy: true value (mean $\pm$ SD over seeds) and RMSE of
+each estimator from $\epsilon = 0.1$ logs, with DR's RMSE from uniform logs for
+comparison. Always-cheapest is the hardest target for greedy logs, which rarely
+select \texttt{mistral-7b}.}
+\label{tab:rq3_targets}
+\end{table}
+
+\paragraph{RQ4.} \Cref{tab:onboarding} lists every onboarding strategy under LinUCB,
+\cref{fig:bynewcomer} breaks the regret saved down by newcomer, and \cref{fig:adoption}
+follows \texttt{yi-34b}'s adoption over time.
+
+\begin{table}[H]
+\centering\small
+\input{tables/tab_onboarding}
+\caption{All onboarding strategies under LinUCB. Saved: regret saved against
+\texttt{zero}, net of probe spend, summed over eleven newcomers (mean $\pm$ SD
+over seeds). Seeds: seeds with a positive total. Newcomers won: newcomers for which
+the strategy beats \texttt{zero}. Captured: share of the gain from
+\texttt{ignore} to \texttt{informed} achieved. Share: newcomer's share of
+post-arrival traffic, averaged over newcomers (the oracle's is $9.1\%$). Probe
+spend is in reward units per newcomer. Prior bias is the prior's mean error on
+held-out queries.}
+\label{tab:onboarding}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{onboarding_by_newcomer.pdf}
+\caption{Regret saved against the zero prior, by newcomer and strategy (LinUCB,
+mean over seeds; blue is better). Rows run from cheapest to most expensive, with
+each newcomer's share of the oracle's choices. Nearly all of the gain comes from
+\texttt{yi-34b}; fixed probe counts lose on the expensive models at the bottom.}
+\label{fig:bynewcomer}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{onboarding_adoption_yi-34b.pdf}
+\caption{\texttt{yi-34b} joining at the midpoint, under LinUCB. Left: its share of
+traffic after arrival under five strategies, with the oracle's share in black.
+Right: cumulative regret saved against ignoring it. Under the zero prior it is
+never adopted.}
+\label{fig:adoption}
+\end{figure}

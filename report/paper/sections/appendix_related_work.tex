@@ -1,0 +1,53 @@
+% Appendix A: Related Work
+% Input by main.tex.
+
+\section{Related Work}
+\label{app:related}
+
+\paragraph{LLM routing.} RouterBench \citep{hu2024routerbench} provides
+pre-generated responses, quality scores and costs for eleven models on several
+benchmarks, and defines the \emph{Zero Router}: a query-agnostic random mixture
+over the non-decreasing convex hull of the models in the cost--quality plane. Its
+authors found that their own KNN and MLP routers did not consistently beat it,
+which makes it, rather than a fixed model, the bar a learned router must clear.
+RouteLLM \citep{ong2025routellm} trains routers between one strong and one weak
+model from preference data and defines the average performance gap recovered
+(APGR) and the call-performance threshold (CPT), which we reuse. Other routers
+predict query difficulty \citep{ding2024hybrid} or learn joint query and model
+representations \citep{feng2025graphrouter}. Cascades instead try a cheap model
+first and escalate when a judge is not confident \citep{chen2023frugalgpt};
+\citet{dekoninck2025unified} unify routing and cascading. RouterArena
+\citep{lu2026routerarena} is a later open platform for comparing routers. All of
+these are trained or evaluated with full information.
+
+\paragraph{Routing as a contextual bandit.} PILOT \citep{panda2025adaptive}
+initialises LinUCB from offline preference data and adds an online knapsack
+policy for a budget. BaRP \citep{wei2025bandit} trains a single
+preference-conditioned policy from bandit feedback across cost--quality
+trade-offs. ParetoBandit \citep{taberner2026pareto} is the closest work to ours: a
+LinUCB router with geometric forgetting, an online budget pacer, and support for
+adding models at runtime, evaluated under price changes, silent quality
+regressions and the onboarding of a new model on $1{,}824$ prompts with a
+three-model portfolio (four with onboarding) and an LLM judge. Our study asks
+related questions with exact ground truth on eleven models, compares against a
+frozen full-information router, and compares many onboarding strategies rather
+than one. StageRoute \citep{li2026stageroute} studies routing when new models
+arrive in a stream and must be deployed in stages under capacity limits, and
+OrcaRouter \citep{bao2026orcarouter} combines offline training with online
+LinUCB updates in production. We run a PILOT-style router and discounted LinUCB,
+whose forgetting rule is the one ParetoBandit uses, and we run ParetoBandit and
+RouteLLM's BERT router with their released code (\cref{app:cited}). BaRP has no
+released code, so we only cite it.
+
+\paragraph{Contextual bandits and off-policy evaluation.} LinUCB
+\citep{li2010contextual} keeps a ridge estimate per arm and adds an upper
+confidence bonus; linear Thompson sampling (LinTS) \citep{agrawal2013thompson}
+acts on a posterior draw; discounted linear bandits
+\citep{russac2019weighted} down-weight old observations geometrically. Inverse
+propensity scoring (IPS) \citep{horvitz1952generalization}, its self-normalised
+variant SNIPS \citep{swaminathan2015self} and the doubly robust (DR) estimator
+\citep{dudik2011doubly} estimate a policy's value from another policy's logs; the
+Open Bandit Pipeline \citep{saito2021open} packages them. Evaluating a learning
+policy from logs needs replay methods \citep{li2011unbiased}. Off-policy
+evaluation has seen little validation for LLM routing, where ground truth is
+usually unavailable.

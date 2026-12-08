@@ -1,0 +1,95 @@
+% Appendix: Cited Baselines (ParetoBandit, RouteLLM)
+% Input by main.tex.
+
+\section{Cited Baselines}
+\label{app:cited}
+
+We run two published routers on our data with their released code. Both reuse
+our split, features, streams and shift schedules, so their numbers sit next to
+ours without adjustment. The script is \texttt{experiments/run\_cited.py}.
+
+\paragraph{ParetoBandit.} We use the bandit of the released package
+(\texttt{paretobandit} 0.1.1, \texttt{DisjointLinUCBPolicy}) in the two
+configurations the package publishes, without tuning: a \emph{warm start}
+($\alpha = 0.01$, forgetting factor $0.997$, priors worth $1{,}163.9$ samples)
+and a \emph{cold start} ($\alpha = 0.05$, forgetting factor $0.997$, no priors).
+As in the package, features are whitened and the bandit learns answer quality,
+subtracting $\lam$ times each model's list price at selection; the list price is
+the model's mean normalised cost on the calibration split, and it follows the
+price change in S2. The warm-start priors are built from calibration quality
+exactly as the package builds them, rescaled and checked with its
+\texttt{calibrate\_priors}. A model that joins mid-stream is registered at run
+time with the package's \texttt{add\_arm}, with no prior, which is ParetoBandit's
+own onboarding mechanism. We leave out its budget pacer because our objective has
+no budget. A replay of one onboarding run under LinUCB matches the onboarding
+study to float precision, so the streams are identical. Its stationary and shift
+results appear in \cref{tab:main,tab:rq1,tab:rq2,tab:recovery}, and its
+onboarding in \cref{tab:cited_onboarding}.
+
+\begin{table}[H]
+\centering\small
+\input{tables/tab_cited_onboarding}
+\caption{Bringing a new model on board: ParetoBandit's run-time registration
+against LinUCB with the zero prior and with a probe budget of one reward unit.
+The late-arrival cost is a router's regret after the midpoint when the model
+joins there, minus the same router's regret on the same seed when the model is
+available from the start; it is summed over the eleven newcomers (mean
+$\pm$ SD over five seeds) and shown for \texttt{yi-34b} alone. Traffic shares are
+over the rounds after arrival. The LinUCB costs vary widely across seeds because
+LinUCB itself does (\cref{tab:rq1}).}
+\label{tab:cited_onboarding}
+\end{table}
+
+\paragraph{RouteLLM.} We score every calibration and held-out prompt
+($10{,}926$ in total) with the pretrained router
+\texttt{routellm/bert\_gpt4\_augmented}, an XLM-RoBERTa classifier, using the
+released scoring rule: the probability that the strong model wins is one minus
+the predicted probability of a tie or a win for the weak model. The router was
+trained for GPT-4 against Mixtral-8x7B, both of which are in RouterBench, so we
+compare on that pair. \Cref{tab:routellm_apgr} uses RouteLLM's own,
+threshold-free evaluation: queries are sent to GPT-4 in order of score, and the
+performance gap recovered (PGR) is traced as the share of GPT-4 calls grows. The
+pretrained router ranks queries only slightly better than random (APGR $0.535$);
+a ridge regression on our TF-IDF features, fitted on the calibration split, needs
+about half as many GPT-4 calls to recover half the gap (\cref{fig:routellm}).
+
+\begin{table}[H]
+\centering\small
+\input{tables/tab_routellm_apgr}
+\caption{RouteLLM's evaluation on the held-out split, GPT-4 against
+Mixtral-8x7B. APGR is the area under the PGR curve; CPT($x$) is the share of
+calls sent to GPT-4 needed to recover $x$ of the quality gap. The oracle exceeds
+$1$ because Mixtral answers some queries better than GPT-4.}
+\label{tab:routellm_apgr}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{fig_routellm.pdf}
+\caption{Quality gap recovered against the share of calls sent to GPT-4 on the
+held-out split. Curves rank queries by each router's score; markers are our
+bandits, restricted to the same two models and run at $\lam \in \{1, 2, 3, 5\}$.}
+\label{fig:routellm}
+\end{figure}
+
+\Cref{tab:routellm_lambda} compares the routers at fixed cost penalties. For each
+$\lam$, RouteLLM's threshold and the supervised router are fitted on the
+calibration split, and our bandits learn on the stream with only the two models
+available; all are scored on the held-out split. At $\lam = 0$ every router sends
+at least $98\%$ of calls to GPT-4, and at $\lam = 10$ none beats always choosing
+Mixtral, so we show the range in between. Our bandits close $21$--$50\%$ of the gap between
+the better single model and the oracle for $\lam$ from $1$ to $3$, close to the
+supervised router, while RouteLLM closes at most $21\%$. RouteLLM was trained on
+preference data from outside RouterBench, so this measures how well it transfers
+rather than the method itself.
+
+\begin{table}[H]
+\centering\small
+\input{tables/tab_routellm_lambda}
+\caption{Share of the gap between the better single model and the two-model
+oracle that each router closes on the held-out split ($1$ is the oracle, $0$ the
+better single model), with the share of calls sent to GPT-4 in brackets. Bandit
+entries are means over five seeds with the SD as a fraction of the gap; the best
+router per column is in bold.}
+\label{tab:routellm_lambda}
+\end{table}
