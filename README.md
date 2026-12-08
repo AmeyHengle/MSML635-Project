@@ -1,7 +1,7 @@
 <h1 align="center">Adaptive Model Selection for LLMs<br>Using Contextual Bandits</h1>
 
 <p align="center">
-  <a href="report/paper/final_report.pdf"><b>Paper</b></a> &nbsp;·&nbsp;
+  <a href="report/MSML635_Project.pdf"><b>Paper</b></a> &nbsp;·&nbsp;
   <a href="https://ameyhengle.github.io/MSML635-Project/"><b>Live demo</b></a> &nbsp;·&nbsp;
   <a href="notebooks/reproduce.ipynb"><b>Reproduce notebook</b></a> &nbsp;·&nbsp;
   <a href="https://umd0-my.sharepoint.com/:p:/g/personal/ameyhen_umd_edu/cQqbqUN6DYenT4seVeiuzuqVEgUBF1OQVzNVzVvzs4SFYes33w"><b>Slides</b></a>
@@ -99,7 +99,7 @@ experiments/         run_final.py (the whole study), run_cited.py (published bas
 configs/             experiment settings
 tests/               unit, verification and pipeline tests (run in CI on every push)
 results/full/        every result of the paper, as CSVs and figures; results/fixture/ for the sample
-report/paper/       the paper: LaTeX source and PDF; report/tables/ holds pipeline tables
+report/              interim report and final paper PDFs; report/tables/ holds pipeline tables
 notebooks/           reproduce.ipynb, and data exploration
 demo/, docs/         source of the live demo and the built page (GitHub Pages)
 data/fixtures/       the 5,000-query sample (the full release goes in data/raw/, not tracked)
