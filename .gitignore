@@ -44,3 +44,4 @@ results/*/final_run.log
 
 # Demo build cache
 demo/.cache/
+notebooks/output/
