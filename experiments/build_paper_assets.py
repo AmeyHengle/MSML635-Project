@@ -3,9 +3,9 @@
 Reads only the committed CSVs of the full run (branch final-run), so every
 number in the report traces back to one file:
 
-    uv run python report/paper/scripts/build_assets.py --results results/full --out report/paper
+    uv run python experiments/build_paper_assets.py --results results/full --out paper_assets
 
-Writes tables/*.tex and figures/*.pdf next to main.tex. The data figures
+Writes tables/*.tex and figures/*.pdf (and .png) into --out. The data figures
 (pool, lambda, reward structure) and the onboarding figures are copied from
 results/full/figures unchanged.
 """

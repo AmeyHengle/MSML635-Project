@@ -1,7 +1,7 @@
 <h1 align="center">Adaptive Model Selection for LLMs<br>Using Contextual Bandits</h1>
 
 <p align="center">
-  <a href="report/paper/MSML635_Final_Paper.pdf"><b>Paper</b></a> &nbsp;·&nbsp;
+  <a href="report/MSML635_Final_Paper.pdf"><b>Paper</b></a> &nbsp;·&nbsp;
   <a href="https://ameyhengle.github.io/MSML635-Project/"><b>Live demo</b></a> &nbsp;·&nbsp;
   <a href="notebooks/reproduce.ipynb"><b>Reproduce notebook</b></a> &nbsp;·&nbsp;
   <a href="https://umd0-my.sharepoint.com/:p:/g/personal/ameyhen_umd_edu/cQqbqUN6DYenT4seVeiuzuqVEgUBF1OQVzNVzVvzs4SFYes33w"><b>Slides</b></a>
@@ -69,8 +69,8 @@ uv run jupyter lab notebooks/reproduce.ipynb
 ```
 
 Run all cells. By default it takes about a minute: it checks that the committed results in
-`results/full/` are complete and current, rebuilds every table and figure of the paper from them
-and confirms the tables match the paper's, shows the main results, and runs a small demo. Set
+`results/full/` are complete and current, rebuilds every table and figure of the paper from them,
+shows the main results, and runs a small demo. Set
 `FULL_RERUN = True` in the first cell to rerun the whole study from scratch first (about 80
 minutes on a laptop); it downloads RouterBench on the way.
 
@@ -82,8 +82,7 @@ minutes on a laptop); it downloads RouterBench on the way.
 | Main study: tests, RQ1–RQ3, onboarding and its ablation, coverage check | `uv run python experiments/run_final.py --source full --jobs 4 --ablations` | ~70 min |
 | Published baseline: ParetoBandit | `uv run python experiments/run_cited.py pareto --jobs 4` | ~3 min |
 | Published baseline: RouteLLM (downloads a 1 GB model) | `uv run python experiments/run_cited.py routellm --jobs 4` | ~5 min |
-| Paper tables and figures | `uv run python report/paper/scripts/build_assets.py --results results/full --out report/paper` | 10 s |
-| Paper PDF | `cd report/paper && latexmk -pdf main.tex` | 30 s |
+| Paper tables and figures | `uv run python experiments/build_paper_assets.py --results results/full --out paper_assets` | 10 s |
 
 Every experiment caches finished work, so an interrupted command resumes when rerun;
 `run_final.py --list` shows its steps and `--force` recomputes everything. Without the download,
@@ -95,11 +94,12 @@ Every experiment caches finished work, so an interrupted command resumes when re
 
 ```
 src/router_bandit/   the package: data, simulator and shifts, routers, baselines, evaluation, onboarding
-experiments/         run_final.py (the whole study), run_cited.py (published baselines), checks
+experiments/         run_final.py (the whole study), run_cited.py (published baselines),
+                     build_paper_assets.py (the paper's tables and figures), checks
 configs/             experiment settings
 tests/               unit, verification and pipeline tests (run in CI on every push)
 results/full/        every result of the paper, as CSVs and figures; results/fixture/ for the sample
-report/paper/        the paper: LaTeX source, generated tables and figures, PDF
+report/             the submitted paper (PDF) and the tables the pipeline writes
 notebooks/           reproduce.ipynb, and data exploration
 demo/, docs/         source of the live demo and the built page (GitHub Pages)
 data/fixtures/       the 5,000-query sample (the full release goes in data/raw/, not tracked)
