@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live LLM router demo · MSML635 Group 13</title>
+<style>
+  :root {
+    --ink: #1a202c; --muted: #5a6577; --line: #e2e8f0; --bg: #ffffff; --panel: #f7f8fa;
+    --accent: #2b6cb0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         color: var(--ink); background: var(--bg); }
+  main { max-width: 1040px; margin: 0 auto; padding: 28px 20px 40px; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .lead { color: var(--muted); margin: 0 0 22px; max-width: 760px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .scenarios { align-items: stretch; }
+  .scenarios button { flex: 1 1 200px; text-align: left; padding: 12px 14px; border-radius: 10px;
+         border: 1.5px solid var(--line); background: #fff; cursor: pointer; font: inherit; color: inherit; }
+  .scenarios button b { display: block; font-size: 15px; }
+  .scenarios button span { color: var(--muted); font-size: 13px; }
+  .scenarios button[aria-pressed="true"] { border-color: var(--accent); background: #ebf4ff; }
+  .playback { margin: 16px 0 6px; }
+  .playback button { padding: 8px 16px; border-radius: 8px; border: 1.5px solid var(--line);
+         background: #fff; font: inherit; cursor: pointer; }
+  .playback button.primary { background: var(--accent); border-color: var(--accent); color: #fff; min-width: 96px; }
+  .playback label { color: var(--muted); margin-left: 6px; }
+  .playback select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1.5px solid var(--line); }
+  .progress { position: relative; height: 8px; background: var(--line); border-radius: 4px; margin: 14px 0 4px; }
+  .progress .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--accent); border-radius: 4px; }
+  .progress .mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+  .status { color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; }
+  .notice { background: var(--panel); border-left: 4px solid var(--accent); padding: 10px 14px;
+         border-radius: 6px; margin: 16px 0 18px; }
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 760px) { .charts { grid-template-columns: 1fr; } }
+  figure { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 12px 6px; }
+  figcaption { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  figcaption span { font-weight: 400; color: var(--muted); }
+  canvas { width: 100%; height: 260px; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 14px 0 0; font-size: 14px; }
+  .legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 7px; }
+  .legend b { font-variant-numeric: tabular-nums; }
+  .now { margin-top: 18px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+  .now .q { color: var(--ink); }
+  .now .picks { margin-top: 4px; }
+  .ok { color: #2f855a; } .bad { color: #c53030; }
+  footer { margin-top: 26px; font-size: 13px; color: var(--muted); }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Live LLM router</h1>
+  <p class="lead">Real RouterBench queries, replayed one at a time. For each query, three routers
+    pick one of eleven LLMs and only learn how <em>that</em> model did. Pick a scenario and press
+    play: halfway through, something changes.</p>
+
+  <div class="row scenarios" role="group" aria-label="Scenario">
+    <button data-scene="learn"><b>No shift</b><span>Nothing changes. How fast do the routers learn?</span></button>
+    <button data-scene="break"><b>A model fails</b><span>The most-used model silently starts answering wrong.</span></button>
+    <button data-scene="join"><b>A new model joins</b><span>A strong model becomes available halfway.</span></button>
+  </div>
+
+  <div class="row playback">
+    <button id="play" class="primary">▶ Play</button>
+    <button id="restart">↺ Restart</button>
+    <button id="end">Skip to end</button>
+    <label for="speed">Speed</label>
+    <select id="speed">
+      <option value="1">1 query / frame</option>
+      <option value="4" selected>4 queries / frame</option>
+      <option value="16">16 queries / frame</option>
+    </select>
+  </div>
+  <div class="progress" aria-hidden="true"><div class="fill" id="fill"></div><div class="mark" id="mark"></div></div>
+  <div class="status"><span id="count">Query 0</span><span id="changeAt"></span></div>
+
+  <p class="notice" id="notice"></p>
+
+  <div class="charts">
+    <figure><figcaption>Cumulative regret <span>(lower is better)</span></figcaption><canvas id="regret"></canvas></figure>
+    <figure><figcaption id="shareTitle">Traffic to the watched model</figcaption><canvas id="share"></canvas></figure>
+  </div>
+  <div class="legend" id="legend"></div>
+
+  <div class="now" id="now"></div>
+
+  <footer>
+    MSML635 Group 13 · Every number is computed in your browser from 1,200 RouterBench rows; reward
+    is quality minus 10 × normalised cost, as in the paper. To fit this short replay, the failure is
+    sharper than in the paper and discounted LinUCB forgets faster (γ = 0.997). Code, notebook and paper:
+    <a href="https://github.com/AmeyHengle/MSML635-Project">github.com/AmeyHengle/MSML635-Project</a>.
+  </footer>
+</main>
+
+<script id="payload" type="application/json">/*__PAYLOAD__*/</script>
+<script>/*__SIM__*/</script>
+<script>
+(function () {
+  'use strict';
+  const payload = RouterSim.prepare(JSON.parse(document.getElementById('payload').textContent));
+  const N = payload.rows.length;
+  const names = payload.models.map((m) => m.name);
+  const ROUTERS = [
+    { key: 'frozen', label: 'Frozen router', colour: '#2f855a' },
+    { key: 'linucb', label: 'LinUCB', colour: '#2b6cb0' },
+    { key: 'dlinucb', label: 'Discounted LinUCB', colour: '#d55e00' },
+  ];
+  const keys = ROUTERS.map((r) => r.key);
+  const cfg0 = RouterSim.defaults(payload);
+  const favourite = RouterSim.autoTarget(payload, cfg0);
+  const WINDOW = 100;
+
+  const NOTICE = {
+    learn: (m) => `Nothing changes. The frozen router was trained on every model's answers; the bandits start from nothing and learn from one reward per query. Their regret curves bend as they learn. The right panel tracks ${m}, the frozen router's favourite.`,
+    break: (m) => `At the dashed line, ${m}, the frozen router's favourite, silently starts answering wrong. Watch the frozen router keep sending it traffic while discounted LinUCB, which forgets old evidence, moves off it.`,
+    join: (m) => `${m} is unavailable until the dashed line. The frozen router already knows it from training and uses it at once. LinUCB starts it at zero and never tries it; discounted LinUCB, which forgets quickly here, does. In the paper, a small probe budget fixes LinUCB.`,
+  };
+
+  let scene = 'break', res = null, watch = -1, t = 0, playing = false, speed = 4;
+
+  function compute() {
+    res = RouterSim.run(payload, scene, { keys });
+    watch = scene === 'break' ? res.target : scene === 'join' ? res.newcomer : favourite;
+    document.getElementById('notice').textContent = NOTICE[scene](names[watch]);
+    document.getElementById('shareTitle').innerHTML = `Traffic to ${names[watch]} <span>(last ${WINDOW} queries)</span>`;
+    document.getElementById('changeAt').textContent = scene === 'learn' ? '' : `change at query ${res.t0}`;
+    document.getElementById('mark').style.left = `${(100 * res.t0) / N}%`;
+    document.getElementById('mark').style.display = scene === 'learn' ? 'none' : '';
+    document.querySelectorAll('.scenarios button').forEach((b) =>
+      b.setAttribute('aria-pressed', String(b.dataset.scene === scene)));
+  }
+
+  // ------------------------------------------------------------------ drawing
+  function setup(canvas) {
+    const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+  function niceMax(v) {
+    if (v <= 0) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+  }
+  function chart(canvas, series, yMax, fmt) {
+    const { ctx, w, h } = setup(canvas);
+    const L = 46, R = 24, T = 8, B = 26, pw = w - L - R, ph = h - T - B;
+    const X = (i) => L + (pw * i) / N, Y = (v) => T + ph * (1 - v / yMax);
+    ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = '#5a6577'; ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+    for (let k = 0; k <= 4; k++) {
+      const v = (yMax * k) / 4, y = Y(v);
+      ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(w - R, y); ctx.stroke();
+      ctx.textAlign = 'right'; ctx.fillText(fmt(v), L - 6, y + 4);
+    }
+    ctx.textAlign = 'center';
+    for (let k = 0; k <= 4; k++) { const i = Math.round((N * k) / 4); ctx.fillText(String(i), X(i), h - 8); }
+    if (scene !== 'learn') {
+      ctx.strokeStyle = '#1a202c'; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(X(res.t0), T); ctx.lineTo(X(res.t0), T + ph); ctx.stroke(); ctx.setLineDash([]);
+    }
+    series.forEach(({ colour, values }) => {
+      ctx.strokeStyle = colour; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i < values.length; i++) { const x = X(i), y = Y(values[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.stroke();
+    });
+  }
+
+  function draw() {
+    const P = keys.length;
+    const reg = ROUTERS.map((r, p) => ({ colour: r.colour, values: Array.from(res.cumReg.subarray(p * (N + 1), p * (N + 1) + t + 1)) }));
+    const finalMax = Math.max(...ROUTERS.map((_, p) => res.cumReg[p * (N + 1) + N]));
+    chart(document.getElementById('regret'), reg, niceMax(finalMax), (v) => v.toFixed(0));
+    const shr = ROUTERS.map((r, p) => {
+      const values = [];
+      for (let i = 0; i <= t; i++) values.push(100 * RouterSim.share(res, p, i, watch, WINDOW));
+      return { colour: r.colour, values };
+    });
+    chart(document.getElementById('share'), shr, 100, (v) => `${v.toFixed(0)}%`);
+
+    const after = scene !== 'learn' && t > res.t0;
+    document.getElementById('legend').innerHTML = ROUTERS.map((r, p) => {
+      const c = res.cumReg, base = p * (N + 1);
+      const v = after ? c[base + t] - c[base + res.t0] : c[base + t];
+      return `<span><i style="background:${r.colour}"></i>${r.label}: ${after ? 'regret since the change' : 'regret'} <b>${after ? '+' : ''}${v.toFixed(0)}</b></span>`;
+    }).join('');
+    document.getElementById('fill').style.width = `${(100 * t) / N}%`;
+    document.getElementById('count').textContent = `Query ${t} of ${N}`;
+
+    const now = document.getElementById('now');
+    if (t === 0) { now.innerHTML = 'Press play to start.'; return; }
+    const i = t - 1, row = payload.rows[i];
+    const text = row.text.length > 170 ? row.text.slice(0, 170) + '…' : row.text;
+    const picks = ROUTERS.map((r, p) => {
+      const a = res.picks[p * N + i], q = res.obsQ[p * N + i];
+      return `${r.label} → ${names[a]} <span class="${q >= 0.5 ? 'ok' : 'bad'}">${q >= 0.5 ? '✓' : '✗'}</span>`;
+    }).join(' · ');
+    const best = names[res.oracle[i]];
+    now.innerHTML = `<div>Query ${t} <b>(${row.famLabel})</b>: <span class="q"></span></div>` +
+      `<div class="picks">${picks} · best choice: ${best}</div>`;
+    now.querySelector('.q').textContent = text;
+    void P;
+  }
+
+  // ------------------------------------------------------------------ playback
+  function frame() {
+    if (!playing) return;
+    t = Math.min(N, t + speed);
+    draw();
+    if (t >= N) { setPlaying(false); return; }
+    requestAnimationFrame(frame);
+  }
+  function setPlaying(on) {
+    playing = on;
+    document.getElementById('play').textContent = on ? '❚❚ Pause' : (t >= N ? '▶ Replay' : '▶ Play');
+    if (on) { if (t >= N) t = 0; requestAnimationFrame(frame); }
+  }
+
+  document.querySelectorAll('.scenarios button').forEach((b) => b.addEventListener('click', () => {
+    scene = b.dataset.scene; t = 0; compute(); draw(); setPlaying(true);
+  }));
+  document.getElementById('play').addEventListener('click', () => setPlaying(!playing));
+  document.getElementById('restart').addEventListener('click', () => { t = 0; draw(); setPlaying(true); });
+  document.getElementById('end').addEventListener('click', () => { t = N; setPlaying(false); draw(); });
+  document.getElementById('speed').addEventListener('change', (e) => { speed = Number(e.target.value); });
+  window.addEventListener('resize', draw);
+
+  compute(); draw();
+})();
+</script>
+</body>
+</html>
