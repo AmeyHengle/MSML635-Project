@@ -46,6 +46,6 @@ results/*/final_run.log
 demo/.cache/
 notebooks/output/
 
-# Paper build output (the submitted copy is MSML635_Final_Paper.pdf)
-report/paper/main.pdf
-report/paper/figures/fig_*.png
+
+# Rebuilt paper tables and figures
+paper_assets/
