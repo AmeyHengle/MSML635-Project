@@ -1,7 +1,7 @@
 % Section 7: Limitations
 % Input by main.tex.
 
-\section{Limitations}
+\section{Limitations and Future Work}
 \label{sec:limits}
 
 We replay stored answers and prices of the 2024-era models in RouterBench, so
@@ -19,3 +19,11 @@ we leave out its budget pacer, since our objective has no budget. RouteLLM's
 router was trained on preference data from outside RouterBench and covers only
 two models, so its weak result says more about transfer than about its method.
 BaRP has no released code, so we do not run it.
+
+\paragraph{Future work.} Three directions follow from our results. The oracle
+still earns about $40\%$ more than any router, so richer query representations
+and nonlinear routers are the most promising next step. A live deployment with
+current models, real prices and delayed feedback would test our conclusions
+outside a replay. Finally, forgetting that adapts to detected changes could let a
+router react quickly to a failing model without giving up reward when nothing
+changes.

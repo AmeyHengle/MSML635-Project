@@ -1,0 +1,32 @@
+% Section: Related Work (short; Appendix A has the extended version)
+% Input by main.tex.
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{LLM routing.} Most routers are trained with every model's answer:
+RouterBench and its query-agnostic Zero Router \citep{hu2024routerbench},
+RouteLLM's preference-trained routers \citep{ong2025routellm}, difficulty
+predictors \citep{ding2024hybrid}, routers learned from benchmark results
+\citep{shnitzer2023large}, and graph or contrastive representations of queries
+and models \citep{feng2025graphrouter,chen2024routerdc}. Cascades escalate from a
+cheap model when its answer looks unreliable
+\citep{chen2023frugalgpt,aggarwal2024automix,dekoninck2025unified}, and
+RouterArena compares routers on a shared platform \citep{lu2026routerarena}.
+
+\paragraph{Routing with bandit feedback.} PILOT \citep{panda2025adaptive}, BaRP
+\citep{wei2025bandit}, MixLLM \citep{wang2025mixllm} and ParetoBandit
+\citep{taberner2026pareto} learn from the outcome of the chosen model only;
+MixLLM and ParetoBandit also add models at run time. Each evaluates its own
+system; we compare such routers under controlled changes with exact ground truth
+(\cref{sec:intro}).
+
+\paragraph{Bandits and off-policy evaluation.} Our routers build on upper
+confidence bounds \citep{auer2002finite}, linear bandits
+\citep{li2010contextual,chu2011contextual,abbasi2011improved}, Thompson sampling
+\citep{agrawal2013thompson} and discounting for changing environments
+\citep{garivier2011upper,besbes2014stochastic,russac2019weighted}; see
+\citet{lattimore2020bandit} for an overview. For RQ3 we use IPS
+\citep{horvitz1952generalization}, SNIPS \citep{swaminathan2015self} and doubly
+robust \citep{dudik2011doubly} estimators, as in the Open Bandit Pipeline
+\citep{saito2021open}. \Cref{app:related} discusses these works in more detail.

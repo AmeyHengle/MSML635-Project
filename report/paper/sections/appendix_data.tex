@@ -47,7 +47,7 @@ scores every frozen policy and is never used to fit or update one.
 \paragraph{Features.} Each query is represented by character $2$--$4$-gram TF-IDF
 reduced to $32$ dimensions by truncated SVD, fitted on the calibration set only,
 plus an intercept ($d = 33$). Character $n$-grams keep the Chinese-language tail
-from collapsing under word tokenisation. We chose this representation over
+from collapsing under word tokenization. We chose this representation over
 multilingual MiniLM sentence embeddings, and $d = 32$ over $64$ and $128$, in a
 preliminary comparison on a development subsample, and froze it before the main
 run.

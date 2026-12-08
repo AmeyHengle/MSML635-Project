@@ -13,7 +13,8 @@ under these conditions as a contextual bandit problem. We replay RouterBench
 reward per query, while a simulator keeps every model's reward so that regret
 and off-policy estimates can be checked against ground truth. Our findings
 reveal that bandit feedback costs little: the best bandit router reaches $99\%$
-of the reward of a supervised router trained on all eleven labels.
+of the reward of a supervised router trained on all eleven labels, and $85\%$ of
+GPT-4's quality at $5\%$ of its cost.
 Specifically, we observe that (i) continued learning pays off when a model
 changes but not when the query mix does: when the supervised router's main model
 silently fails, discounted LinUCB adds $76\%$ less regret than the frozen

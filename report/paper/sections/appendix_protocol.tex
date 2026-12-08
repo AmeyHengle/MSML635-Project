@@ -11,7 +11,11 @@ frozen replay of the held-out set after learning on the stream, with $95\%$
 bootstrap intervals over queries ($2{,}000$ resamples), averaged over seeds.
 Regret, oracle match and routing errors come from the learning stream. Because
 every policy sees the same stream for a given seed, we also compare policies seed
-by seed.
+by seed. Comparing routers seed by seed: each of our bandits beats the
+Zero Router on all five seeds, the supervised router beats every bandit on all
+five, and every adaptive router except LinUCB beats the frozen router under S4 on
+all five. The differences under S1 and S3, and under S2 apart from the
+PILOT-style router, are within seed noise.
 
 \paragraph{Verification.} Before trusting any result we check that the system is
 built correctly (\cref{tab:verif}). The recomputed oracle matches the oracle
@@ -28,7 +32,7 @@ floating-point precision.
 \toprule
 Check & Evidence (automated test) & Status \\
 \midrule
-(i) reward and cost bookkeeping & quality in $[0,1]$, costs positive and normalised, $\lam$ shifts choices toward cheap models & pass \\
+(i) reward and cost bookkeeping & quality in $[0,1]$, costs positive and normalized, $\lam$ shifts choices toward cheap models & pass \\
 (ii) oracle correctness & recomputed oracle equals RouterBench's shipped oracle column & pass \\
 (ii) nothing beats the oracle & no model's reward exceeds the oracle's on any query & pass \\
 (iii) LinUCB learns & sublinear regret on a synthetic linear bandit with known parameters & pass \\

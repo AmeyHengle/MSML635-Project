@@ -48,3 +48,4 @@ notebooks/output/
 
 # Paper build output (the submitted copy is MSML635_Final_Paper.pdf)
 report/paper/main.pdf
+report/paper/figures/fig_*.png

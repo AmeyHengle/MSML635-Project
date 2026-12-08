@@ -4,7 +4,7 @@
 \section{Experimental Results}
 \label{sec:results}
 
-\Cref{tab:main} summarises the performance of each router in the stationary
+\Cref{tab:main} summarizes the performance of each router in the stationary
 setting. In the following sections, we examine the cost of bandit feedback
 (\cref{sec:rq1}), the effect of distribution shift (\cref{sec:rq2}), whether
 logged decisions can be used to compare routers (\cref{sec:rq3}), and how
@@ -12,9 +12,10 @@ routers handle a new model (\cref{sec:rq4}).
 
 \begin{table}[t]
 \centering\small
+\setlength{\tabcolsep}{3.4pt}
 \input{tables/tab_main}
-\caption{Stationary routing at $\lam = 10$, averaged over five seeds. Reward and
-cost ($10^{-4}$\$ per query) are measured on the held-out set; \% Sup.\ is the
+\caption{Stationary routing at $\lam = 10$, averaged over five seeds. Reward,
+quality and cost ($10^{-4}$\$ per query) are measured on the held-out set; \% Sup.\ is the
 reward relative to the supervised router trained with every model's reward;
 regret is cumulative over the $25{,}491$-round stream. Learning from one reward
 per query costs the best bandit less than $1\%$ of reward. ParetoBandit is
@@ -29,7 +30,8 @@ In this experiment, we compare routers that learn from one reward per query with
 the supervised router, which was trained on the rewards of all eleven models. As
 shown in \cref{tab:main}, the cost of bandit feedback is small. LinTS reaches
 $99.2\%$ of the supervised router's reward, discounted LinUCB $98.2\%$ and LinUCB
-$96.3\%$. Each of our bandits also beats the query-agnostic Zero Router
+$96.3\%$. In absolute terms, LinTS keeps $85\%$ of GPT-4's quality at $5\%$ of
+its cost. Each of our bandits also beats the query-agnostic Zero Router
 ($87.2\%$) on every seed, so the bandits are using the query rather than learning a fixed mix
 of models. The supervised router still comes out ahead on every seed, but by a
 small margin, and the ranking holds across the whole range of cost penalties we
@@ -51,7 +53,7 @@ finding the cheapest model that would answer each query correctly.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.92\textwidth]{fig_rq1.pdf}
+\includegraphics[width=0.84\textwidth]{fig_rq1.pdf}
 \caption{(a) Held-out cost--quality frontier as $\lam$ varies from $0$ to $50$.
 (b) Cumulative regret on the stream at $\lam = 10$ (mean $\pm$ SD over five
 seeds). The bandits trace nearly the same frontier as the supervised router, and
@@ -130,7 +132,7 @@ not choose among close candidates.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.92\textwidth]{fig_rq3.pdf}
+\includegraphics[width=0.84\textwidth]{fig_rq3.pdf}
 \caption{(a) Error of each estimator by logging policy, pooled over six target
 routers and five seeds. (b) Share of the six pairs of bandit routers that each
 estimator orders correctly. Greedier logs leave the estimates unbiased but too

@@ -36,10 +36,3 @@ down-weighting old observations. This alone cuts the extra regret under S4 from
 $2{,}759$ to $878$ and makes it consistent across seeds, and it costs nothing in
 the stationary setting, where discounted LinUCB earns $98.2\%$ of the supervised
 router's reward against $96.3\%$ for LinUCB.
-
-\paragraph{Seed robustness.} Since every router sees the same stream for a given
-seed, we compare routers seed by seed. Every bandit beats the Zero Router on all
-five seeds, the supervised router beats every bandit on all five, and every
-adaptive router except LinUCB beats the frozen router under S4 on all five. The
-differences under S1 and S3, and under S2 apart from the PILOT-style router, are
-within seed noise.

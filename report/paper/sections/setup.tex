@@ -10,14 +10,15 @@ the outcome of the model it chose, we replay a benchmark in which every model's
 answer is known. Specifically, we systematically change (i) the feedback
 available to the router, (ii) the environment it is deployed in, (iii) the
 logging policy that produces data for offline evaluation, and (iv) the set of
-models in the pool. If bandit routers can learn and adapt from one outcome per
-query, their reward should stay close to that of a router trained with full
-information, and recover quickly after each change.
+models in the pool.
 
-\subsection{Task Formulation}
+\subsection{Problem Statement and Formulation}
 \label{sec:task}
 
-At each round $t$, a query with features $x_t \in \mathbb{R}^d$ arrives. The
+Given a stream of queries and a pool of LLMs with different prices, a router must
+choose one model per query to maximize answer quality minus a cost penalty, while
+it observes only the chosen model's outcome and the pool, the prices and the
+traffic change over time. Formally, at each round $t$, a query with features $x_t \in \mathbb{R}^d$ arrives. The
 router selects a model $a_t$ from the set $\mathcal{A}_t$ of models available at
 that round and observes the reward of that model only:
 \begin{equation}
@@ -40,15 +41,23 @@ cost is active (\cref{app:task}).
 
 We use the RouterBench 0-shot release \citep{hu2024routerbench}, which provides
 the response, quality score and dollar cost of eleven LLMs, from Mistral-7B to
-GPT-4, on prompts from MMLU, HellaSwag, GSM8K, ARC, Winogrande, MBPP and a
-Chinese-language subset. After removing MT-Bench, which is too small to split, we
-obtain $36{,}417$ queries. Model costs span $71\times$, and quality does not
+GPT-4, on prompts from MMLU \citep{hendrycks2021measuring}, HellaSwag
+\citep{zellers2019hellaswag}, GSM8K \citep{cobbe2021training}, ARC
+\citep{clark2018think}, Winogrande \citep{sakaguchi2020winogrande}, MBPP
+\citep{austin2021program} and a Chinese-language subset. After removing MT-Bench
+\citep{zheng2023judging}, which is too small to split by task family, we keep
+$36{,}417$ queries and $400{,}587$ answers, one per query and model. We normalize
+each cost by the largest per-query cost, keep RouterBench's fractional quality
+scores ($21\%$ of answers), so rewards are not binary, and check that our
+recomputed per-query oracle matches the one RouterBench ships. Model costs span $71\times$, and quality does not
 follow cost: at $\lam = 10$ the per-query oracle reaches a quality of $0.907$ at
 $1/23$ of GPT-4's cost, while GPT-4 alone scores $0.781$ (\cref{app:data}). We
 split the queries by task family into a calibration set ($15\%$), a stream
 ($70\%$, $25{,}491$ rounds) and a held-out set ($15\%$). Each query is
 represented by character $n$-gram TF-IDF features reduced to $32$ dimensions by
-truncated SVD, fitted on the calibration set only.
+truncated SVD, fitted on the calibration set only, so no stream or held-out
+query leaks into the features. A sentence-transformer encoder (MiniLM) did no
+better on a development sample, so we use the cheaper features.
 
 \subsection{Testbed and System Architecture}
 \label{sec:arch}
@@ -60,7 +69,9 @@ query's features and the set of available models, selects one, and receives a
 single number in return: that model's reward. The full reward table is kept on a
 separate object that only the evaluator reads, so a router can never see a reward
 it should not. Every experiment reruns from one command and resumes after an
-interruption (\cref{app:repro}).
+interruption (\cref{app:repro}). In total, the study runs about $4{,}000$
+simulations of the stream, roughly $100$ million routing decisions, on a
+codebase of about $11{,}000$ lines of Python with $120$ tests.
 
 \paragraph{Scripted shifts.} For RQ2, we apply one change halfway through the
 stream, at round $t_0 = 12{,}745$. In \textbf{S1}, a new model,
@@ -85,7 +96,8 @@ queries that it pays for (\cref{app:onboarding}).
 \label{sec:routers}
 
 We compare five bandit routers that learn on the stream: $\epsilon$-greedy
-($\epsilon = 0.1$), LinUCB \citep{li2010contextual} ($\alpha = 0.3$), linear
+\citep{langford2007epoch} ($\epsilon = 0.1$), LinUCB
+\citep{li2010contextual,chu2011contextual} ($\alpha = 0.3$), linear
 Thompson sampling \citep[LinTS;][]{agrawal2013thompson} ($v = 0.2$), discounted
 LinUCB \citep{russac2019weighted} ($\gamma = 0.9995$), which down-weights old
 observations, and a PILOT-style router \citep{panda2025adaptive}, which starts
@@ -119,6 +131,8 @@ routers the same way as their true values (RQ3).
 the default zero prior, net of the strategy's probe spend and summed over the
 eleven newcomers (RQ4).
 \end{itemize}
+We also report the standard routing metrics: the cost--quality frontier and
+RouteLLM's APGR and CPT \citep{ong2025routellm} (\cref{app:results}).
 All results are averaged over five seeds, which change the order of the stream
 and the routers' randomness. Because every router sees the same stream for a
 given seed, we also compare routers seed by seed (\cref{app:protocol}).

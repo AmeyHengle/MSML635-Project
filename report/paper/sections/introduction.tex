@@ -36,11 +36,12 @@ deployment. A deployed router observes only the outcome of the model it chose,
 so it never learns what the other models would have done. Models, prices and
 traffic also change over time, so a router trained once goes stale. Recent work
 treats routing as a contextual bandit to learn from this partial feedback
-\citep{panda2025adaptive,wei2025bandit}, and ParetoBandit additionally adapts to
-price changes and onboards new models at runtime \citep{taberner2026pareto}.
-While these studies show that bandit routers are practical, they evaluate on
-small model pools with rewards scored by an LLM judge, which makes it hard to
-measure exactly what bandit feedback costs. This leaves an important question
+\citep{panda2025adaptive,wei2025bandit,wang2025mixllm}, and ParetoBandit
+additionally adapts to price changes and onboards new models at runtime
+\citep{taberner2026pareto}. These studies show that bandit routers are
+practical, but each evaluates its own system, mostly on small model pools with
+rewards scored by an LLM judge, so it remains hard to measure exactly what bandit
+feedback costs. This leaves an important question
 unanswered: \emph{how much does a router lose by learning from one outcome per
 query, and when does continued learning pay off as the model pool changes?}
 
@@ -72,10 +73,12 @@ UCB routers almost never try a newcomer, while a price-aware probe budget of one
 reward unit fixes this (\cref{fig:teaser}b).
 \end{itemize}
 
-\paragraph{Novelty.} Prior bandit routers each propose an algorithm and evaluate
-it on a few models with an LLM judge; ParetoBandit, the closest work, uses
-$1{,}824$ prompts and three to four models \citep{taberner2026pareto}. Our study
-is complementary. Because RouterBench stores every model's answer, we measure
+\paragraph{Novelty.} Prior bandit routers each propose a system and evaluate it
+end to end. Most use a few models and an LLM judge; ParetoBandit, the closest
+work, uses $1{,}824$ prompts and three to four models \citep{taberner2026pareto}.
+MixLLM also uses RouterBench, but to evaluate its own routing system rather than
+the cost of bandit feedback, shifts or off-policy evaluation
+\citep{wang2025mixllm}. Our study is complementary. Because RouterBench stores every model's answer, we measure
 exact regret and exact off-policy error on $36{,}417$ queries and eleven models,
 and we compare bandits with a frozen supervised router that uses the same
 features, which isolates the effect of feedback. To our knowledge, this is the

@@ -15,7 +15,7 @@ Date & Area & Task & Contributors \\
 4 Oct & Planning & Project idea & Amey \\
 4 Oct & Planning & Project proposal & Amey, Sawyer \\
 21 Oct & Data & RouterBench download, model and task inventory, step-by-step project plan, and an early split and feature prototype & Sawyer \\
-25--26 Oct & Prototyping & Early simulator and policy prototypes, with cost normalisation, the oracle and verification checks (i), (ii), (iii) and (v) & Sawyer, Sujeet \\
+25--26 Oct & Prototyping & Early simulator and policy prototypes, with cost normalization, the oracle and verification checks (i), (ii), (iii) and (v) & Sawyer, Sujeet \\
 26 Oct & Data & Data exploration notebook & Amey \\
 26 Oct & Core code & Final codebase: data pipeline (loader, TF-IDF features, family-stratified split, stream), simulator and shifts S1--S4, bandit routers, baselines (oracle, Zero Router, supervised, cascade), decision logger, metrics, off-policy estimators, resumable runner and CI & Amey \\
 26 Oct & Writing & Interim report and interim results on the 5k sample & Amey \\
@@ -47,15 +47,16 @@ browser demo; every change ran through the
 test suite. It computed the comparisons in this paper from the committed result
 files and wrote the script that builds its tables and figures. It also drafted
 and edited the text of this paper and earlier project documents, which we
-revised, and helped us find and summarise related work, whose claims we checked
+revised, and helped us find and summarize related work, whose claims we checked
 against the papers. We checked every number in this paper against the result
 files. \todo{Each member adds any other AI tools they used.}
 
 \section*{Implementation}
 
 The project is written in Python 3.12 and managed with \texttt{uv} and a
-committed lockfile. It uses NumPy, pandas, scikit-learn (TF-IDF, truncated SVD,
-ridge regression) and Matplotlib; the simulator, routers, onboarding strategies
+committed lockfile. It uses NumPy, pandas, scikit-learn
+\citep{pedregosa2011scikit} (TF-IDF, truncated SVD, ridge regression) and
+Matplotlib; the simulator, routers, onboarding strategies
 and off-policy estimators are our own implementations. $120$ tests run with
 \texttt{pytest} in GitHub Actions on every push. The whole study reruns with one
 command and took about $70$ minutes on a MacBook Air (\cref{app:repro}).

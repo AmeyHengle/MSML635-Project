@@ -15,7 +15,7 @@ configurations the package publishes, without tuning: a \emph{warm start}
 and a \emph{cold start} ($\alpha = 0.05$, forgetting factor $0.997$, no priors).
 As in the package, features are whitened and the bandit learns answer quality,
 subtracting $\lam$ times each model's list price at selection; the list price is
-the model's mean normalised cost on the calibration split, and it follows the
+the model's mean normalized cost on the calibration split, and it follows the
 price change in S2. The warm-start priors are built from calibration quality
 exactly as the package builds them, rescaled and checked with its
 \texttt{calibrate\_priors}. A model that joins mid-stream is registered at run
@@ -42,7 +42,8 @@ LinUCB itself does (\cref{tab:rq1}).}
 
 \paragraph{RouteLLM.} We score every calibration and held-out prompt
 ($10{,}926$ in total) with the pretrained router
-\texttt{routellm/bert\_gpt4\_augmented}, an XLM-RoBERTa classifier, using the
+\texttt{routellm/bert\_gpt4\_augmented}, an XLM-RoBERTa classifier
+\citep{conneau2020unsupervised}, using the
 released scoring rule: the probability that the strong model wins is one minus
 the predicted probability of a tie or a win for the weak model. The router was
 trained for GPT-4 against Mixtral-8x7B, both of which are in RouterBench, so we

@@ -557,6 +557,7 @@ def tab_main(res: Path, out: Path) -> None:
     raw = raw[~raw.policy.str.contains("hull")]
     l10 = raw[np.isclose(raw.lam, LAMBDA_REF)]
     g = l10.groupby("policy").agg(reward=("heldout_reward", "mean"), sd=("heldout_reward", "std"),
+                                  quality=("heldout_quality", "mean"),
                                   cost=("heldout_dollar_cost", "mean"), regret=("total_regret", "mean"))
     sup = g.loc["Supervised(ridge)", "reward"]
     rows = [("Oracle", "Per-query oracle"), ("Supervised(ridge)", "Supervised"),
@@ -567,10 +568,10 @@ def tab_main(res: Path, out: Path) -> None:
             None,
             *([("ParetoBandit", "ParetoBandit, warm"), ("ParetoBandit-cold", "ParetoBandit, cold"), None]
               if "ParetoBandit" in g.index else []),
-            ("ZeroRouter", "Zero Router")]
+            ("ZeroRouter", "Zero Router"), ("always-premium", "Always GPT-4")]
     best_bandit = max(BANDITS, key=lambda p: g.loc[p, "reward"])
-    lines = [r"\begin{tabular}{@{}lcccr@{}}", r"\toprule",
-             r"Router & Reward & \% Sup. & Cost & Regret \\", r"\midrule"]
+    lines = [r"\begin{tabular}{@{}lccccr@{}}", r"\toprule",
+             r"Router & Reward & Quality & \% Sup. & Cost & Regret \\", r"\midrule"]
     for r in rows:
         if r is None:
             lines.append(r"\midrule")
@@ -580,7 +581,8 @@ def tab_main(res: Path, out: Path) -> None:
         rew = f"{x.reward:.3f}"
         if p == best_bandit:
             rew = rf"\textbf{{{rew}}}"
-        lines.append(rf"{name} & {rew} & {100 * x.reward / sup:.1f} & {1e4 * x.cost:.2f} & {x.regret / 1000:.1f}k \\")
+        pct = f"{100 * x.reward / sup:.1f}" if x.reward > 0 else "--"
+        lines.append(rf"{name} & {rew} & {x.quality:.3f} & {pct} & {1e4 * x.cost:.2f} & {x.regret / 1000:.1f}k \\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     write(out / "tab_main.tex", "\n".join(lines) + "\n")
 
